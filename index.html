@@ -99,6 +99,28 @@
   .sc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .sc-foot { display: flex; justify-content: space-between; gap: 6px; border-top: 1px solid #334155; padding-top: 8px; }
 
+  /* 최근 기록 / 개별 롤백 패널 */
+  .log-panel {
+    background: var(--panel); border: 1px solid #334155; border-radius: 12px;
+    padding: 14px 16px; margin-top: 20px;
+  }
+  .log-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .log-head h3 { font-size: 15px; font-weight: 900; color: var(--accent); }
+  .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+  .log-item {
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+    padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 13px; flex-wrap: wrap;
+  }
+  .log-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .log-time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .log-delta { font-weight: 800; color: #4ade80; }
+  .log-delta.neg { color: #f87171; }
+  .log-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 14px 0; }
+
   .mana-header {
     background: var(--panel); border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px;
   }
@@ -245,6 +267,17 @@
     </div>
 
     <div class="student-grid" id="student-grid"></div>
+
+    <!-- 최근 지급 기록 및 개별 롤백 영역 -->
+    <div class="log-panel">
+      <div class="log-head">
+        <h3>🕒 최근 지급 기록 · 개별 롤백 (최근 30건)</h3>
+        <button class="btn btn-sm" onclick="clearLogs()">기록만 비우기</button>
+      </div>
+      <div class="log-list" id="log-list">
+        <div class="log-empty">아직 기록이 없습니다. 경험치를 지급하면 이곳에 쌓여 개별 취소할 수 있습니다.</div>
+      </div>
+    </div>
   </section>
 
   <section id="tab-mana" class="tab-panel">
@@ -435,6 +468,7 @@ function defaultState() {
   return {
     mana: 0,
     manaConfig: defaultManaConfig(),
+    logs: [],
     students: [
       { id: 1, name: '용사 1', job: 'warrior', exp: 0 },
       { id: 2, name: '용사 2', job: 'warrior', exp: 0 },
@@ -461,6 +495,7 @@ function loadState() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed.students)) return defaultState();
     if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
+    if (!Array.isArray(parsed.logs)) parsed.logs = [];
     return parsed;
   } catch {
     return defaultState();
@@ -477,10 +512,89 @@ function saveState(skipCloud = false) {
 function applyRemoteState(remote) {
   if (!remote || !Array.isArray(remote.students)) return;
   if (!remote.manaConfig) remote.manaConfig = defaultManaConfig();
+  if (!Array.isArray(remote.logs)) remote.logs = [];
   state = remote;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   renderStudents();
   renderMana();
+  renderLogs();
+}
+
+function nowTimeStr() {
+  const d = new Date();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const da = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${mo}/${da} ${hh}:${mm}:${ss}`;
+}
+
+function pushLog(entry) {
+  if (!Array.isArray(state.logs)) state.logs = [];
+  state.logs.unshift({
+    id: Date.now() + '_' + Math.floor(Math.random() * 10000),
+    time: nowTimeStr(),
+    ...entry
+  });
+  if (state.logs.length > 30) state.logs = state.logs.slice(0, 30);
+}
+
+function renderLogs() {
+  const list = document.getElementById('log-list');
+  if (!list) return;
+  if (!Array.isArray(state.logs) || state.logs.length === 0) {
+    list.innerHTML = `<div class="log-empty">아직 기록이 없습니다. 경험치를 지급하면 이곳에 쌓여 개별 취소할 수 있습니다.</div>`;
+    return;
+  }
+  list.innerHTML = state.logs.map(l => {
+    const expStr = l.expDelta > 0 ? `+${l.expDelta} EXP` : `${l.expDelta} EXP`;
+    const manaStr = l.manaDelta ? (l.manaDelta > 0 ? ` / +${l.manaDelta} MANA` : ` / ${l.manaDelta} MANA`) : '';
+    const isNeg = l.expDelta < 0;
+    return `
+      <div class="log-item">
+        <div class="log-info">
+          <span class="log-time">${l.time}</span>
+          <strong>${l.studentName}</strong>
+          <span style="color:var(--muted);">${l.label}</span>
+          <span class="log-delta ${isNeg ? 'neg' : ''}">${expStr}${manaStr}</span>
+        </div>
+        <button class="btn btn-sm btn-warn" onclick="rollbackLog('${l.id}')">↩ 취소</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function rollbackLog(logId) {
+  const idx = state.logs.findIndex(l => l.id === logId);
+  if (idx === -1) return;
+  const log = state.logs[idx];
+  const s = state.students.find(x => x.id === log.studentId);
+  if (!s) {
+    state.logs.splice(idx, 1);
+    saveState();
+    renderLogs();
+    showToast('해당 학생이 삭제되어 기록만 정리했습니다.');
+    return;
+  }
+  s.exp = Math.max(0, s.exp - log.expDelta);
+  if (log.manaDelta) {
+    state.mana = Math.max(0, Math.min(100, state.mana - log.manaDelta));
+  }
+  state.logs.splice(idx, 1);
+  saveState();
+  renderStudents();
+  renderMana();
+  renderLogs();
+  showToast(`↩ ${s.name} [${log.label}] 기록 취소 완료!`);
+}
+
+function clearLogs() {
+  if (!confirm('최근 지급 기록 목록만 비울까요? (학생 점수·마나는 그대로 유지됩니다)')) return;
+  state.logs = [];
+  saveState();
+  renderLogs();
+  showToast('기록 목록을 비웠습니다.');
 }
 
 function showToast(msg) {
@@ -563,9 +677,13 @@ function gainExp(id, amount, label) {
 
   const oldMana = state.mana;
   state.mana = Math.min(100, state.mana + 1);
+  const appliedMana = state.mana - oldMana;
+
+  pushLog({ studentId: s.id, studentName: s.name, label, expDelta: amount, manaDelta: appliedMana });
   saveState();
   renderStudents();
   renderMana();
+  renderLogs();
 
   const hitStage = state.manaConfig.stages.find(st => st.n === state.mana && state.mana > oldMana);
   if (newLv > oldLv) {
@@ -580,9 +698,15 @@ function gainExp(id, amount, label) {
 function adjustExp(id, delta) {
   const s = state.students.find(x => x.id === id);
   if (!s) return;
+  const prev = s.exp;
   s.exp = Math.max(0, s.exp + delta);
+  const actualDelta = s.exp - prev;
+  if (actualDelta !== 0) {
+    pushLog({ studentId: s.id, studentName: s.name, label: '수동 조정', expDelta: actualDelta, manaDelta: 0 });
+  }
   saveState();
   renderStudents();
+  renderLogs();
 }
 
 function addStudent() {
@@ -808,10 +932,12 @@ function importBackup(ev) {
       const parsed = JSON.parse(reader.result);
       if (!Array.isArray(parsed.students)) throw new Error();
       if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
+      if (!Array.isArray(parsed.logs)) parsed.logs = [];
       state = parsed;
       saveState();
       renderStudents();
       renderMana();
+      renderLogs();
       showToast('📂 백업 데이터를 불러왔습니다.');
     } catch {
       alert('올바른 백업 JSON 파일이 아닙니다.');
@@ -821,16 +947,18 @@ function importBackup(ev) {
 }
 
 function resetAll() {
-  if (!confirm('모든 학생 경험치, 마나, 커스텀 설정을 초기 상태로 되돌릴까요?')) return;
+  if (!confirm('모든 학생 경험치, 마나, 기록, 커스텀 설정을 초기 상태로 되돌릴까요?')) return;
   state = defaultState();
   saveState();
   renderStudents();
   renderMana();
+  renderLogs();
   showToast('초기화 완료');
 }
 
 renderStudents();
 renderMana();
+renderLogs();
 renderPrintSheet();
 renderAnswerTable();
 </script>
