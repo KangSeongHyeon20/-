@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>2027 시즌1 초등부 모험가 길드 통합 관리 센터</title>
 <style>
   :root {
@@ -21,11 +22,17 @@
   body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
   header {
-    background: #020617; border-bottom: 1px solid #334155; padding: 14px 24px;
+    background: #020617; border-bottom: 1px solid #334155; padding: 14px 20px;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
   }
-  .brand h1 { font-size: 20px; font-weight: 900; color: var(--accent); }
-  .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .brand h1 { font-size: 19px; font-weight: 900; color: var(--accent); }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sync-badge {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800;
+    padding: 2px 8px; border-radius: 999px; background: #334155; color: #e2e8f0;
+  }
+  .sync-badge.ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+  .sync-badge.err { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
   .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn {
     border: none; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 700;
@@ -39,33 +46,31 @@
   .btn-sm { padding: 5px 9px; font-size: 12px; }
 
   nav.tabs {
-    display: flex; gap: 6px; padding: 12px 24px 0; border-bottom: 1px solid #334155; background: #0f172a;
+    display: flex; gap: 6px; padding: 10px 16px 0; border-bottom: 1px solid #334155; background: #0f172a;
     overflow-x: auto;
   }
   .tab-btn {
     background: transparent; color: var(--muted); border: none; border-bottom: 3px solid transparent;
-    padding: 10px 16px; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    padding: 10px 14px; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap;
   }
   .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 40px; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
   .summary-row {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 12px; margin-bottom: 18px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px; margin-bottom: 16px;
   }
-  .stat-card {
-    background: var(--panel); border: 1px solid #334155; border-radius: 10px; padding: 14px 16px;
-  }
+  .stat-card { background: var(--panel); border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; }
   .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
-  .stat-val { font-size: 26px; font-weight: 900; margin-top: 4px; color: #fff; }
-  .stat-sub { font-size: 12px; color: var(--accent); margin-top: 4px; }
+  .stat-val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #fff; }
+  .stat-sub { font-size: 11px; color: var(--accent); margin-top: 4px; }
 
   .toolbar {
     background: var(--panel); border: 1px solid #334155; border-radius: 10px;
-    padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px;
+    padding: 12px 14px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px;
     justify-content: space-between; align-items: center;
   }
   .toolbar input, .toolbar select, .edit-panel input[type="text"], .edit-panel input[type="number"] {
@@ -73,7 +78,7 @@
     padding: 7px 10px; font-size: 13px;
   }
 
-  .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
   .student-card {
     background: var(--panel); border: 1.5px solid #334155; border-radius: 12px; padding: 14px;
     display: flex; flex-direction: column; gap: 10px;
@@ -105,13 +110,13 @@
   .edit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
   .edit-row label { display: flex; align-items: center; gap: 4px; color: var(--muted); }
   .edit-row input[type="color"] { width: 32px; height: 28px; border: none; background: none; cursor: pointer; padding: 0; }
-  .stage-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .stage-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
   .stage-edit-box {
     background: var(--panel); border: 1px solid #334155; border-radius: 8px; padding: 10px;
     display: flex; flex-direction: column; gap: 6px;
   }
 
-  .milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+  .milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
   .ms-card {
     background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; font-size: 13px;
     cursor: pointer; transition: 0.15s;
@@ -121,12 +126,12 @@
   .ms-title { font-weight: 900; font-size: 14px; margin-bottom: 4px; }
 
   .mana-grid {
-    display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px;
-    background: var(--panel); border: 1px solid #334155; border-radius: 12px; padding: 14px;
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px;
+    background: var(--panel); border: 1px solid #334155; border-radius: 12px; padding: 12px;
   }
   .mana-cell {
     aspect-ratio: 1; border-radius: 6px; background: #0f172a; border: 1px solid #334155;
-    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #64748b;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #64748b;
     cursor: pointer; user-select: none;
   }
   .mana-cell.filled { background: #0284c7; color: #fff; border-color: #38bdf8; }
@@ -146,11 +151,11 @@
   .cheat-table th { background: #0f172a; color: #fff; padding: 7px; border: 1px solid #334155; }
   .cheat-table td { padding: 6px 8px; border: 1px solid #cbd5e1; line-height: 1.4; }
 
-  .rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
   .rec-card { background: var(--panel); border: 1px solid #334155; border-radius: 12px; padding: 18px; }
   .word-display {
     background: #0f172a; border: 2px dashed var(--accent); border-radius: 10px;
-    padding: 26px 14px; text-align: center; font-size: 28px; font-weight: 900; color: #fde047; margin: 14px 0;
+    padding: 26px 14px; text-align: center; font-size: 26px; font-weight: 900; color: #fde047; margin: 14px 0;
   }
   .timer-display { font-size: 56px; font-weight: 900; text-align: center; color: #38bdf8; margin: 10px 0; }
 
@@ -175,7 +180,10 @@
 <header>
   <div class="brand">
     <h1>⚔️ 2027 시즌1 초등부 모험가 길드 통합 센터</h1>
-    <p>믿음의 용사 · 지혜의 탐정 · 사랑의 지킴이 | 노트북 로컬 자동 저장</p>
+    <p>
+      <span>믿음의 용사 · 지혜의 탐정 · 사랑의 지킴이</span>
+      <span id="sync-status" class="sync-badge">⏳ 클라우드 연결 중...</span>
+    </p>
   </div>
   <div class="header-actions no-print">
     <button class="btn" onclick="exportBackup()">💾 백업 저장(.json)</button>
@@ -232,7 +240,7 @@
         <button class="btn btn-primary" onclick="addStudent()">+ 추가</button>
       </div>
       <div style="font-size:12px; color:var(--muted);">
-        ※ 버튼 클릭 시 EXP <strong>+50</strong> (100마다 1레벨 상승) 및 연합 마나 <strong>+1</strong> 자동 적립
+        ※ 버튼 클릭 시 EXP <strong>+50</strong> (100마다 1레벨 상승) 및 연합 마나 <strong>+1</strong> 실시간 동기화
       </div>
     </div>
 
@@ -444,6 +452,7 @@ function defaultState() {
 
 let state = loadState();
 let timerRef = null;
+window._cloudPush = null;
 
 function loadState() {
   try {
@@ -458,8 +467,20 @@ function loadState() {
   }
 }
 
-function saveState() {
+function saveState(skipCloud = false) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!skipCloud && typeof window._cloudPush === 'function') {
+    window._cloudPush(state);
+  }
+}
+
+function applyRemoteState(remote) {
+  if (!remote || !Array.isArray(remote.students)) return;
+  if (!remote.manaConfig) remote.manaConfig = defaultManaConfig();
+  state = remote;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderStudents();
+  renderMana();
 }
 
 function showToast(msg) {
@@ -651,7 +672,7 @@ function saveManaConfig() {
   renderStudents();
   renderMana();
   toggleManaEditor();
-  showToast('🎨 내용과 글자 색상이 저장되었습니다.');
+  showToast('🎨 내용과 글자 색상이 실시간 저장되었습니다.');
 }
 
 function renderMana() {
@@ -812,6 +833,70 @@ renderStudents();
 renderMana();
 renderPrintSheet();
 renderAnswerTable();
+</script>
+
+<!-- Firebase 실시간 동기화 모듈 -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCOWUjsYF5OGhwvIvLDwa7bQSIlJWoWcJc",
+    authDomain: "level-up-6eb9f.firebaseapp.com",
+    projectId: "level-up-6eb9f",
+    storageBucket: "level-up-6eb9f.firebasestorage.app",
+    messagingSenderId: "67940849085",
+    appId: "1:67940849085:web:7250bf980a8b9b0e2ceed4",
+    measurementId: "G-YNNWVZ2JPQ"
+  };
+
+  const badge = document.getElementById('sync-status');
+
+  try {
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const docRef = doc(db, "guild", "season1_2027");
+
+    let suppressNextEcho = false;
+
+    window._cloudPush = async (newState) => {
+      try {
+        suppressNextEcho = true;
+        await setDoc(docRef, {
+          ...newState,
+          updatedAt: Date.now()
+        });
+        badge.className = 'sync-badge ok';
+        badge.textContent = '🟢 실시간 동기화 연결됨';
+      } catch (e) {
+        badge.className = 'sync-badge err';
+        badge.textContent = '🔴 저장 오류 (Firestore 규칙 확인)';
+        console.error(e);
+      } finally {
+        setTimeout(() => { suppressNextEcho = false; }, 500);
+      }
+    };
+
+    onSnapshot(docRef, (snap) => {
+      badge.className = 'sync-badge ok';
+      badge.textContent = '🟢 실시간 동기화 연결됨';
+      if (snap.exists()) {
+        if (!suppressNextEcho) {
+          applyRemoteState(snap.data());
+        }
+      } else {
+        window._cloudPush(state);
+      }
+    }, (err) => {
+      badge.className = 'sync-badge err';
+      badge.textContent = '🔴 연결 실패 (규칙/네트워크 확인)';
+      console.error(err);
+    });
+  } catch (e) {
+    badge.className = 'sync-badge err';
+    badge.textContent = '🔴 Firebase 초기화 오류';
+    console.error(e);
+  }
 </script>
 </body>
 </html>
