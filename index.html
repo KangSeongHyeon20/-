@@ -218,6 +218,83 @@
   }
   .timer-display { font-size: 56px; font-weight: 900; text-align: center; color: #38bdf8; margin: 10px 0; }
 
+  /* ===== 주일별 체크 출석부 ===== */
+  .att-toolbar {
+    background: var(--panel); border: 1px solid #334155; border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap;
+    gap: 10px; justify-content: space-between; align-items: center;
+  }
+  .att-sync-btn {
+    border: 1.5px solid #475569; border-radius: 8px; padding: 7px 12px;
+    font-size: 13px; font-weight: 800; cursor: pointer; transition: 0.15s;
+    background: #0f172a; color: var(--muted);
+  }
+  .att-sync-btn.on {
+    background: rgba(34, 197, 94, 0.18); color: #4ade80; border-color: var(--ok);
+  }
+  .att-wrap {
+    background: var(--panel); border: 1px solid #334155; border-radius: 12px;
+    overflow-x: auto; padding: 10px;
+  }
+  .att-table {
+    border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%;
+    font-size: 12px;
+  }
+  .att-table th, .att-table td {
+    border-right: 1px solid #334155; border-bottom: 1px solid #334155;
+    padding: 7px 6px; text-align: center; vertical-align: middle;
+    background: var(--panel);
+  }
+  .att-table th:first-child, .att-table td:first-child {
+    border-left: 1px solid #334155;
+  }
+  .att-table thead th {
+    border-top: 1px solid #334155; background: #0f172a; color: #e2e8f0;
+    font-weight: 800; position: sticky; top: 0; z-index: 2;
+  }
+  .att-table .sticky-col {
+    position: sticky; left: 0; z-index: 3; background: #162032;
+    min-width: 126px; text-align: left; padding: 8px 10px;
+    border-right: 2px solid #475569;
+  }
+  .att-table thead th.sticky-col {
+    z-index: 4; background: #020617; text-align: center;
+  }
+  .att-date-head {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 78px;
+  }
+  .att-date-del {
+    background: transparent; border: none; color: #94a3b8; font-size: 10px;
+    cursor: pointer; padding: 1px 4px; border-radius: 4px;
+  }
+  .att-date-del:hover { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+  .att-cell-grid {
+    display: grid; grid-template-columns: repeat(2, 32px); gap: 3px;
+    justify-content: center;
+  }
+  .att-chk {
+    width: 32px; height: 24px; border-radius: 5px; border: 1px solid #475569;
+    background: #0f172a; color: #64748b; font-size: 11px; font-weight: 900;
+    cursor: pointer; transition: 0.12s; padding: 0; line-height: 1;
+  }
+  .att-chk:hover { border-color: var(--accent); color: #e2e8f0; }
+  .att-chk.checked {
+    background: #0284c7; color: #fff; border-color: #38bdf8;
+  }
+  .att-chk.checked.is-mission {
+    background: #22c55e; color: #022c22; border-color: #4ade80;
+  }
+  .att-holiday {
+    color: #f59e0b; font-size: 11px; font-weight: 800; padding: 6px 2px;
+  }
+  .att-table tfoot td {
+    background: #0f172a; color: #cbd5e1; font-size: 11px; font-weight: 800;
+    padding: 6px 4px;
+  }
+  .att-table tfoot td.sticky-col {
+    background: #020617; color: var(--accent); text-align: center;
+  }
+
   #toast {
     position: fixed; bottom: 20px; right: 20px; background: #22c55e; color: #022c22;
     padding: 12px 18px; border-radius: 8px; font-weight: 900; font-size: 14px;
@@ -231,6 +308,13 @@
     .tab-panel { display: none !important; }
     .tab-panel.active { display: block !important; }
     .print-paper { box-shadow: none; width: 100%; padding: 6mm 8mm; min-height: auto; }
+    .att-wrap { background: #fff !important; border: none !important; overflow: visible !important; padding: 0 !important; }
+    .att-table th, .att-table td { background: #fff !important; color: #000 !important; border-color: #334155 !important; }
+    .att-table .sticky-col { position: static !important; background: #f8fafc !important; }
+    .att-chk { border: 1px solid #94a3b8 !important; background: #fff !important; color: #cbd5e1 !important; }
+    .att-chk.checked { background: #0f172a !important; color: #fff !important; border-color: #0f172a !important; }
+    .att-chk.checked.is-mission { background: #0f172a !important; color: #fff !important; border-color: #0f172a !important; }
+    .att-date-del { display: none !important; }
   }
 </style>
 </head>
@@ -256,6 +340,7 @@
 
 <nav class="tabs no-print">
   <button class="tab-btn active" onclick="openTab('tab-exp', this)">📊 실시간 경험치·레벨</button>
+  <button class="tab-btn" onclick="openTab('tab-att', this)">📅 주일별 체크 출석부</button>
   <button class="tab-btn" onclick="openTab('tab-mana', this)">⚡ 100 마나 코어</button>
   <button class="tab-btn" onclick="openTab('tab-print', this)">🖨️ 주간 지령지 인쇄</button>
   <button class="tab-btn" onclick="openTab('tab-answer', this)">📋 교사용 정답표</button>
@@ -329,6 +414,26 @@
       <div class="log-list" id="log-list">
         <div class="log-empty">아직 기록이 없습니다. 경험치를 지급/차감하면 이곳에 쌓여 개별 취소할 수 있습니다.</div>
       </div>
+    </div>
+  </section>
+
+  <section id="tab-att" class="tab-panel">
+    <div class="att-toolbar no-print">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <strong>📅 날짜 추가:</strong>
+        <input type="text" id="att-new-label" placeholder="예: 4/25 (보충)" style="width:130px;">
+        <button class="btn btn-primary btn-sm" onclick="addAttDate()">+ 추가</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button id="att-sync-toggle" class="att-sync-btn on" onclick="toggleAttSync()">✅ EXP·마나 자동 연동: ON</button>
+        <button class="btn btn-sm" onclick="window.print()">🖨️ A4 가로 인쇄</button>
+      </div>
+    </div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:10px;" class="no-print">
+      ※ 버튼 안내: <strong>10</strong> (10분 전 착석 +15) · <strong>성</strong> (성경책 지참 +15) · <strong>예</strong> (예배 태도 +20) · <strong>비</strong> (비밀 지령지 +50, 마나 +1) &nbsp;|&nbsp; 연동 ON 상태에서 체크 해제(취소) 시 확인창이 뜹니다.
+    </div>
+    <div class="att-wrap">
+      <table class="att-table" id="att-table"></table>
     </div>
   </section>
 
@@ -549,8 +654,47 @@ function defaultManaConfig() {
   };
 }
 
+const ATT_ITEMS = [
+  { key: 'q_seat', short: '10', label: '10분 전 착석', isMission: false },
+  { key: 'q_bible', short: '성', label: '성경책 지참', isMission: false },
+  { key: 'q_attitude', short: '예', label: '예배 태도', isMission: false },
+  { key: 'q_mission', short: '비', label: '비밀 지령지', isMission: true }
+];
+
+function defaultAttDates() {
+  return [
+    { id: 'd_0117', label: '1/17 (1주)', holiday: false },
+    { id: 'd_0124', label: '1/24 (2주)', holiday: false },
+    { id: 'd_0131', label: '1/31 (3주)', holiday: false },
+    { id: 'd_0207', label: '2/7 (4주)', holiday: false },
+    { id: 'd_0214', label: '2/14 (설)', holiday: false },
+    { id: 'd_0221', label: '2/21 (5주)', holiday: false },
+    { id: 'd_0228', label: '2/28 (6주)', holiday: false },
+    { id: 'd_0307', label: '3/7 (7주)', holiday: false },
+    { id: 'd_0314', label: '3/14 (8주)', holiday: false },
+    { id: 'd_0321', label: '3/21 (보충)', holiday: false },
+    { id: 'd_0328', label: '3/28 (부활주일)', holiday: true },
+    { id: 'd_0404', label: '4/4 (보충)', holiday: false },
+    { id: 'd_0411', label: '4/11 (보충)', holiday: false },
+    { id: 'd_0418', label: '4/18 (결산)', holiday: false }
+  ];
+}
+
+function ensureAttendance(obj) {
+  if (!obj.attendance || !Array.isArray(obj.attendance.dates)) {
+    obj.attendance = { dates: defaultAttDates(), records: {}, syncExp: true };
+  }
+  if (!obj.attendance.records || typeof obj.attendance.records !== 'object') {
+    obj.attendance.records = {};
+  }
+  if (typeof obj.attendance.syncExp !== 'boolean') {
+    obj.attendance.syncExp = true;
+  }
+}
+
 function defaultState() {
   return {
+    attendance: { dates: defaultAttDates(), records: {}, syncExp: true },
     mana: 0,
     manaConfig: defaultManaConfig(),
     fixedQuests: defaultFixedQuests(),
@@ -587,6 +731,7 @@ function loadState() {
     if (!Array.isArray(parsed.fixedQuests) || !parsed.fixedQuests.length) parsed.fixedQuests = defaultFixedQuests();
     if (!parsed.quests || !parsed.quests[1]) parsed.quests = defaultQuests();
     if (!Array.isArray(parsed.logs)) parsed.logs = [];
+    ensureAttendance(parsed);
     return parsed;
   } catch {
     return defaultState();
@@ -606,9 +751,11 @@ function applyRemoteState(remote) {
   if (!Array.isArray(remote.fixedQuests) || !remote.fixedQuests.length) remote.fixedQuests = defaultFixedQuests();
   if (!remote.quests || !remote.quests[1]) remote.quests = defaultQuests();
   if (!Array.isArray(remote.logs)) remote.logs = [];
+  ensureAttendance(remote);
   state = remote;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   renderStudents();
+  renderAttendance();
   renderMana();
   renderLogs();
   renderPrintSheet();
@@ -1216,9 +1363,11 @@ function importBackup(ev) {
       if (!Array.isArray(parsed.fixedQuests) || !parsed.fixedQuests.length) parsed.fixedQuests = defaultFixedQuests();
       if (!parsed.quests || !parsed.quests[1]) parsed.quests = defaultQuests();
       if (!Array.isArray(parsed.logs)) parsed.logs = [];
+      ensureAttendance(parsed);
       state = parsed;
       saveState();
       renderStudents();
+      renderAttendance();
       renderMana();
       renderLogs();
       renderPrintSheet();
@@ -1236,6 +1385,7 @@ function resetAll() {
   state = defaultState();
   saveState();
   renderStudents();
+  renderAttendance();
   renderMana();
   renderLogs();
   renderPrintSheet();
@@ -1243,7 +1393,170 @@ function resetAll() {
   showToast('초기화 완료');
 }
 
+/* ===== 주일별 체크 출석부 ===== */
+function toggleAttSync() {
+  ensureAttendance(state);
+  state.attendance.syncExp = !state.attendance.syncExp;
+  saveState();
+  renderAttendance();
+  showToast(state.attendance.syncExp ? '✅ EXP·마나 자동 연동이 켜졌습니다 (ON).' : '⏸ EXP·마나 자동 연동이 꺼졌습니다 (OFF).');
+}
+
+function addAttDate() {
+  ensureAttendance(state);
+  const input = document.getElementById('att-new-label');
+  const label = (input.value || '').trim();
+  if (!label) return alert('추가할 날짜를 입력해 주세요. (예: 4/25 보충)');
+  state.attendance.dates.push({ id: 'd_' + Date.now(), label, holiday: false });
+  input.value = '';
+  saveState();
+  renderAttendance();
+  showToast(`📅 [${label}] 날짜가 추가되었습니다.`);
+}
+
+function deleteAttDate(dateId) {
+  ensureAttendance(state);
+  const d = state.attendance.dates.find(x => x.id === dateId);
+  if (!d) return;
+  if (!confirm(`[${d.label}] 열을 출석부에서 삭제할까요? (이미 지급된 EXP는 유지됩니다)`)) return;
+  state.attendance.dates = state.attendance.dates.filter(x => x.id !== dateId);
+  saveState();
+  renderAttendance();
+}
+
+function toggleAttCheck(studentId, dateId, itemKey) {
+  ensureAttendance(state);
+  const s = state.students.find(x => x.id === studentId);
+  const d = state.attendance.dates.find(x => x.id === dateId);
+  if (!s || !d) return;
+
+  const recKey = `${studentId}_${dateId}`;
+  if (!state.attendance.records[recKey]) state.attendance.records[recKey] = {};
+  const cur = !!state.attendance.records[recKey][itemKey];
+  const next = !cur;
+
+  const q = state.fixedQuests.find(x => x.id === itemKey);
+  const itemMeta = ATT_ITEMS.find(x => x.key === itemKey);
+
+  // 연동 ON 상태에서 체크 해제(취소) 시 확인창 표시
+  if (state.attendance.syncExp && !next) {
+    const pts = q ? q.points : 0;
+    const manaTxt = (q && q.mana > 0) ? ` / -${q.mana} MANA` : '';
+    const ok = confirm(
+      `[${s.name}] 학생의 [${d.label}] ${itemMeta.label} 체크를 해제(취소)할까요?\n\n` +
+      `연동이 ON 상태이므로 즉시 ${pts > 0 ? `-${pts} EXP` : ''}${manaTxt} 차감됩니다.`
+    );
+    if (!ok) return;
+  }
+
+  state.attendance.records[recKey][itemKey] = next;
+
+  if (state.attendance.syncExp && q) {
+    const mode = next ? 1 : -1;
+    const deltaExp = q.points * mode;
+    const deltaMana = (q.mana || 0) * mode;
+    const prevExp = s.exp;
+    s.exp = Math.max(0, s.exp + deltaExp);
+    const actualExpDelta = s.exp - prevExp;
+
+    const oldMana = state.mana;
+    if (deltaMana !== 0) {
+      state.mana = Math.max(0, Math.min(100, state.mana + deltaMana));
+    }
+    const actualManaDelta = state.mana - oldMana;
+
+    pushLog({
+      studentId: s.id,
+      studentName: s.name,
+      label: `[출석부 ${d.label}] ${itemMeta.label}${next ? '' : ' (취소)'}`,
+      expDelta: actualExpDelta,
+      manaDelta: actualManaDelta
+    });
+
+    saveState();
+    renderStudents();
+    renderMana();
+    renderLogs();
+    renderAttendance();
+    showToast(`${next ? '✅' : '↩'} ${s.name} [${itemMeta.short}] ${next ? `+${actualExpDelta}` : actualExpDelta} EXP`);
+  } else {
+    saveState();
+    renderAttendance();
+  }
+}
+
+function renderAttendance() {
+  ensureAttendance(state);
+  const table = document.getElementById('att-table');
+  const syncBtn = document.getElementById('att-sync-toggle');
+  if (!table) return;
+
+  if (syncBtn) {
+    if (state.attendance.syncExp) {
+      syncBtn.className = 'att-sync-btn on';
+      syncBtn.textContent = '✅ EXP·마나 자동 연동: ON';
+    } else {
+      syncBtn.className = 'att-sync-btn';
+      syncBtn.textContent = '⏸ EXP·마나 자동 연동: OFF';
+    }
+  }
+
+  const dates = state.attendance.dates;
+  let html = '<thead><tr><th class="sticky-col">학생 (직업)</th>';
+  dates.forEach(d => {
+    html += `<th>
+      <div class="att-date-head">
+        <span>${d.label}</span>
+        <button class="att-date-del" onclick="deleteAttDate('${d.id}')" title="날짜 삭제">삭제</button>
+      </div>
+    </th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  state.students.forEach(s => {
+    const job = JOBS[s.job] || JOBS.warrior;
+    html += `<tr><td class="sticky-col">
+      <div style="font-weight:900; font-size:13px;">${s.name}</div>
+      <div style="font-size:10px; color:var(--muted); margin-top:2px;">${job.icon} ${job.name}</div>
+    </td>`;
+    dates.forEach(d => {
+      if (d.holiday) {
+        html += `<td><div class="att-holiday">휴강</div></td>`;
+        return;
+      }
+      const rec = state.attendance.records[`${s.id}_${d.id}`] || {};
+      html += '<td><div class="att-cell-grid">';
+      ATT_ITEMS.forEach(it => {
+        const checked = !!rec[it.key];
+        html += `<button class="att-chk ${checked ? 'checked' : ''} ${it.isMission ? 'is-mission' : ''}" onclick="toggleAttCheck(${s.id}, '${d.id}', '${it.key}')" title="${it.label}">${it.short}</button>`;
+      });
+      html += '</div></td>';
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody><tfoot><tr><td class="sticky-col">완료 집계 (비)</td>';
+  const totalStudents = state.students.length;
+  dates.forEach(d => {
+    if (d.holiday) {
+      html += '<td>-</td>';
+      return;
+    }
+    let mCount = 0;
+    let sCount = 0;
+    state.students.forEach(s => {
+      const rec = state.attendance.records[`${s.id}_${d.id}`] || {};
+      if (rec['q_mission']) mCount++;
+      if (rec['q_seat']) sCount++;
+    });
+    html += `<td>10: ${sCount}/${totalStudents}<br><span style="color:#4ade80;">비: ${mCount}/${totalStudents}</span></td>`;
+  });
+  html += '</tr></tfoot>';
+  table.innerHTML = html;
+}
+
 renderStudents();
+renderAttendance();
 renderMana();
 renderLogs();
 renderPrintSheet();
