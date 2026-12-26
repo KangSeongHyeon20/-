@@ -17,6 +17,7 @@
     --guardian: #0284c7;
     --ok: #22c55e;
     --warn: #f59e0b;
+    --danger: #ef4444;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
   body { background: var(--bg); color: var(--text); min-height: 100vh; }
@@ -42,8 +43,9 @@
   .btn-primary { background: var(--accent); color: #020617; }
   .btn-ok { background: var(--ok); color: #022c22; }
   .btn-warn { background: var(--warn); color: #451a03; }
-  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
   .btn-sm { padding: 5px 9px; font-size: 12px; }
+  .btn-xs { padding: 4px 7px; font-size: 11px; }
 
   nav.tabs {
     display: flex; gap: 6px; padding: 10px 16px 0; border-bottom: 1px solid #334155; background: #0f172a;
@@ -78,7 +80,28 @@
     padding: 7px 10px; font-size: 13px;
   }
 
-  .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
+  .mode-switch {
+    display: inline-flex; background: #0f172a; border: 1px solid #475569; border-radius: 8px; padding: 3px; gap: 3px;
+  }
+  .mode-btn {
+    border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+    background: transparent; color: var(--muted);
+  }
+  .mode-btn.active-plus { background: var(--ok); color: #022c22; }
+  .mode-btn.active-minus { background: var(--danger); color: #fff; }
+
+  .quest-editor-panel {
+    display: none; background: var(--panel); border: 1.5px solid var(--accent); border-radius: 10px;
+    padding: 14px; margin-bottom: 16px; flex-direction: column; gap: 10px;
+  }
+  .quest-editor-panel.open { display: flex; }
+  .qe-row {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px;
+  }
+  .qe-row label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+
+  .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 12px; }
   .student-card {
     background: var(--panel); border: 1.5px solid #334155; border-radius: 12px; padding: 14px;
     display: flex; flex-direction: column; gap: 10px;
@@ -97,6 +120,14 @@
   .exp-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.2s; }
   .sc-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
   .sc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sc-quest-btn {
+    border: none; border-radius: 6px; padding: 7px 6px; font-size: 12px; font-weight: 800;
+    cursor: pointer; transition: 0.15s; text-align: center; line-height: 1.25;
+  }
+  .sc-quest-btn.plus { background: #0ea5e9; color: #020617; }
+  .sc-quest-btn.plus.has-mana { background: #22c55e; color: #022c22; }
+  .sc-quest-btn.minus { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444; }
+  .sc-quest-btn:hover { filter: brightness(1.12); }
   .sc-foot { display: flex; justify-content: space-between; gap: 6px; border-top: 1px solid #334155; padding-top: 8px; }
 
   /* 최근 기록 / 개별 롤백 패널 */
@@ -253,7 +284,7 @@
     <div class="toolbar">
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <strong>학생 추가:</strong>
-        <input type="text" id="new-name" placeholder="이름 또는 코드네임" style="width:160px;">
+        <input type="text" id="new-name" placeholder="이름 또는 코드네임" style="width:150px;">
         <select id="new-job">
           <option value="warrior">🛡️ 믿음의 용사</option>
           <option value="detective">🔭 지혜의 탐정</option>
@@ -261,8 +292,25 @@
         </select>
         <button class="btn btn-primary" onclick="addStudent()">+ 추가</button>
       </div>
-      <div style="font-size:12px; color:var(--muted);">
-        ※ 버튼 클릭 시 EXP <strong>+50</strong> (100마다 1레벨 상승) 및 연합 마나 <strong>+1</strong> 실시간 동기화
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <div class="mode-switch">
+          <button id="mode-plus" class="mode-btn active-plus" onclick="setScoreMode(1)">➕ 지급 모드</button>
+          <button id="mode-minus" class="mode-btn" onclick="setScoreMode(-1)">➖ 차감 모드</button>
+        </div>
+        <button class="btn btn-sm" onclick="toggleQuestEditor()">⚙️ 고정 퀘스트 점수 설정</button>
+      </div>
+    </div>
+
+    <!-- 고정 퀘스트 항목/점수 편집 패널 -->
+    <div class="quest-editor-panel" id="quest-editor-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong style="color:var(--accent); font-size:14px;">⚙️ 고정 퀘스트 항목 · 점수 · 마나 연동 편집</strong>
+        <button class="btn btn-primary btn-xs" onclick="addFixedQuest()">+ 퀘스트 추가</button>
+      </div>
+      <div id="qe-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-sm" onclick="toggleQuestEditor()">닫기</button>
+        <button class="btn btn-ok btn-sm" onclick="saveFixedQuests()">✅ 설정 저장</button>
       </div>
     </div>
 
@@ -275,7 +323,7 @@
         <button class="btn btn-sm" onclick="clearLogs()">기록만 비우기</button>
       </div>
       <div class="log-list" id="log-list">
-        <div class="log-empty">아직 기록이 없습니다. 경험치를 지급하면 이곳에 쌓여 개별 취소할 수 있습니다.</div>
+        <div class="log-empty">아직 기록이 없습니다. 경험치를 지급/차감하면 이곳에 쌓여 개별 취소할 수 있습니다.</div>
       </div>
     </div>
   </section>
@@ -331,7 +379,10 @@
           <option value="8">8주차: 나의 교회 생활 (부모님과 함께)</option>
         </select>
       </div>
-      <button class="btn btn-primary" onclick="window.print()">🖨️ 현재 주차 A4 인쇄</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-warn" onclick="renderHintSheet()">💡 별도 힌트 종이 보기</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ 현재 화면 A4 인쇄</button>
+      </div>
     </div>
     <div class="print-paper" id="print-paper"></div>
   </section>
@@ -350,7 +401,7 @@
         <span style="background:#fee2e2; color:#b91c1c; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:800;">교사 전용</span>
       </div>
       <div style="background:#f8fafc; border-left:4px solid #0284c7; padding:8px 10px; font-size:12px;">
-        <strong>검수 원칙:</strong> 시험이 아닌 <strong>'참여와 시도'</strong>가 기준입니다. 답이 조금 틀려도 감점하지 않고 칭찬과 함께 <strong>+50 EXP</strong> 도장을 찍어줍니다.
+        <strong>검수 원칙:</strong> 시험이 아닌 <strong>'참여와 시도'</strong>가 기준입니다. 답이 조금 틀려도 감점하지 않고 칭찬과 함께 도장을 찍어줍니다.
       </div>
       <table class="cheat-table" id="answer-table"></table>
     </div>
@@ -392,24 +443,33 @@ const JOBS = {
   guardian: { name: '사랑의 지킴이', icon: '🕊️', color: 'guardian', bg: 'bg-guardian' }
 };
 
+function defaultFixedQuests() {
+  return [
+    { id: 'q_seat', label: '⏰ 10분 전 착석', points: 15, mana: 0 },
+    { id: 'q_bible', label: '📖 성경책 지참', points: 15, mana: 0 },
+    { id: 'q_attitude', label: '🙌 예배 태도', points: 20, mana: 0 },
+    { id: 'q_mission', label: '📜 비밀 지령지', points: 50, mana: 1 }
+  ];
+}
+
 const QUESTS = {
   1: {
     title: '1주차: 직업별 사자성어 + 뜻 공부',
-    warrior: { q: '이모티콘 사자성어: <strong>7️⃣⤵️ 8️⃣⤴️</strong> (일곱 번 넘어져도 다시 일어남)', a: '사자성어: __________ / 뜻: __________________', ans: '칠전팔기 (포기하지 않고 끝까지 도전함)' },
-    detective: { q: '이모티콘 사자성어: <strong>1️⃣📚 1️⃣0️⃣✨</strong> (한눈에 보기 쉽게 뚜렷함)', a: '사자성어: __________ / 뜻: __________________', ans: '일목요연 (한눈에 보기 쉽게 정리되어 분명함)' },
-    guardian: { q: '이모티콘 사자성어: <strong>🤝❤️ 🤝🧠</strong> (상대방의 처지에서 생각함)', a: '사자성어: __________ / 뜻: __________________', ans: '역지사지 (입장을 바꾸어 서로를 이해함)' }
+    warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">7️⃣⤵️ 8️⃣⤴️</strong>', hint: '숫자, 도전', a: '사자성어: __________ / 뜻: __________________', ans: '칠전팔기 (포기하지 않고 끝까지 도전함)' },
+    detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">1️⃣📚 1️⃣0️⃣✨</strong>', hint: '정리, 한눈에', a: '사자성어: __________ / 뜻: __________________', ans: '일목요연 (한눈에 보기 쉽게 정리되어 분명함)' },
+    guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🤝❤️ 🤝🧠</strong>', hint: '입장 바꾸기', a: '사자성어: __________ / 뜻: __________________', ans: '역지사지 (입장을 바꾸어 서로를 이해함)' }
   },
   2: {
     title: '2주차: 직업별 사자성어 + 뜻 공부',
-    warrior: { q: '이모티콘 사자성어: <strong>🛡️⚔️ 🧱💪</strong> (백 번 꺾여도 굴하지 않음)', a: '사자성어: __________ / 뜻: __________________', ans: '백절불굴 (어떤 어려움에도 뜻을 굽히지 않음)' },
-    detective: { q: '이모티콘 사자성어: <strong>📜👀 💡✨</strong> (옛것을 익히고 새것을 앎)', a: '사자성어: __________ / 뜻: __________________', ans: '온고지신 (옛것을 익히고 그것을 통해 새것을 앎)' },
-    guardian: { q: '이모티콘 사자성어: <strong>😊🤝 😥🤝</strong> (괴로움과 즐거움을 함께 나눔)', a: '사자성어: __________ / 뜻: __________________', ans: '동고동락 (기쁜 일과 힘든 일을 함께함)' }
+    warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🛡️⚔️ 🧱💪</strong>', hint: '100번, 꺾이지 않음', a: '사자성어: __________ / 뜻: __________________', ans: '백절불굴 (어떤 어려움에도 뜻을 굽히지 않음)' },
+    detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">📜👀 💡✨</strong>', hint: '옛것, 새것', a: '사자성어: __________ / 뜻: __________________', ans: '온고지신 (옛것을 익히고 그것을 통해 새것을 앎)' },
+    guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">😊🤝 😥🤝</strong>', hint: '기쁨, 슬픔, 함께', a: '사자성어: __________ / 뜻: __________________', ans: '동고동락 (기쁜 일과 힘든 일을 함께함)' }
   },
   3: {
     title: '3주차: 직업별 사자성어 + 뜻 공부',
-    warrior: { q: '이모티콘 사자성어: <strong>🚀🔥 🛑❌</strong> (뜻이 있으면 반드시 이룸)', a: '사자성어: __________ / 뜻: __________________', ans: '유지경성 (마음을 먹고 노력하면 반드시 이룸)' },
-    detective: { q: '이모티콘 사자성어: <strong>🔍💧 🪨🕳️</strong> (작은 물방울이 돌을 뚫음)', a: '사자성어: __________ / 뜻: __________________', ans: '수적천석 (꾸준히 탐구하면 큰일을 이룸)' },
-    guardian: { q: '이모티콘 사자성어: <strong>➕🎁 ➕❤️</strong> (한마음 한뜻으로 서로 도움)', a: '사자성어: __________ / 뜻: __________________', ans: '일심동체 (모두가 한마음으로 똘똘 뭉침)' }
+    warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🚀🔥 🛑❌</strong>', hint: '뜻, 반드시 이룸', a: '사자성어: __________ / 뜻: __________________', ans: '유지경성 (마음을 먹고 노력하면 반드시 이룸)' },
+    detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🔍💧 🪨🕳️</strong>', hint: '물방울, 돌', a: '사자성어: __________ / 뜻: __________________', ans: '수적천석 (꾸준히 탐구하면 큰일을 이룸)' },
+    guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">➕🎁 ➕❤️</strong>', hint: '한마음, 하나', a: '사자성어: __________ / 뜻: __________________', ans: '일심동체 (모두가 한마음으로 똘똘 뭉침)' }
   },
   4: {
     title: '4주차: 초성퀴즈 (직업 핵심 단어)',
@@ -468,6 +528,7 @@ function defaultState() {
   return {
     mana: 0,
     manaConfig: defaultManaConfig(),
+    fixedQuests: defaultFixedQuests(),
     logs: [],
     students: [
       { id: 1, name: '용사 1', job: 'warrior', exp: 0 },
@@ -485,6 +546,7 @@ function defaultState() {
 }
 
 let state = loadState();
+let scoreMode = 1; // 1 = 지급(+), -1 = 차감(-)
 let timerRef = null;
 window._cloudPush = null;
 
@@ -495,6 +557,7 @@ function loadState() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed.students)) return defaultState();
     if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
+    if (!Array.isArray(parsed.fixedQuests) || !parsed.fixedQuests.length) parsed.fixedQuests = defaultFixedQuests();
     if (!Array.isArray(parsed.logs)) parsed.logs = [];
     return parsed;
   } catch {
@@ -512,12 +575,62 @@ function saveState(skipCloud = false) {
 function applyRemoteState(remote) {
   if (!remote || !Array.isArray(remote.students)) return;
   if (!remote.manaConfig) remote.manaConfig = defaultManaConfig();
+  if (!Array.isArray(remote.fixedQuests) || !remote.fixedQuests.length) remote.fixedQuests = defaultFixedQuests();
   if (!Array.isArray(remote.logs)) remote.logs = [];
   state = remote;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   renderStudents();
   renderMana();
   renderLogs();
+}
+
+function setScoreMode(m) {
+  scoreMode = m;
+  document.getElementById('mode-plus').className = 'mode-btn' + (m === 1 ? ' active-plus' : '');
+  document.getElementById('mode-minus').className = 'mode-btn' + (m === -1 ? ' active-minus' : '');
+  renderStudents();
+}
+
+function toggleQuestEditor() {
+  const panel = document.getElementById('quest-editor-panel');
+  const open = panel.classList.toggle('open');
+  if (open) renderQuestEditorList();
+}
+
+function renderQuestEditorList() {
+  const box = document.getElementById('qe-list');
+  box.innerHTML = state.fixedQuests.map((q, idx) => `
+    <div class="qe-row">
+      <label>항목 <input type="text" id="qe-label-${idx}" value="${q.label}" style="width:155px;"></label>
+      <label>점수(EXP) <input type="number" id="qe-pts-${idx}" value="${q.points}" min="1" max="500" style="width:70px;"></label>
+      <label>마나 <input type="number" id="qe-mana-${idx}" value="${q.mana || 0}" min="0" max="10" style="width:55px;"></label>
+      <button class="btn btn-danger btn-xs" onclick="removeFixedQuest(${idx})">삭제</button>
+    </div>
+  `).join('');
+}
+
+function addFixedQuest() {
+  state.fixedQuests.push({ id: 'q_' + Date.now(), label: '새 퀘스트', points: 10, mana: 0 });
+  renderQuestEditorList();
+}
+
+function removeFixedQuest(idx) {
+  if (state.fixedQuests.length <= 1) return alert('최소 1개의 퀘스트는 남아있어야 합니다.');
+  state.fixedQuests.splice(idx, 1);
+  renderQuestEditorList();
+}
+
+function saveFixedQuests() {
+  state.fixedQuests = state.fixedQuests.map((q, idx) => ({
+    id: q.id,
+    label: (document.getElementById(`qe-label-${idx}`).value || q.label).trim(),
+    points: Math.max(1, parseInt(document.getElementById(`qe-pts-${idx}`).value, 10) || q.points),
+    mana: Math.max(0, parseInt(document.getElementById(`qe-mana-${idx}`).value, 10) || 0)
+  }));
+  saveState();
+  renderStudents();
+  toggleQuestEditor();
+  showToast('✅ 고정 퀘스트 설정이 저장되었습니다.');
 }
 
 function nowTimeStr() {
@@ -544,7 +657,7 @@ function renderLogs() {
   const list = document.getElementById('log-list');
   if (!list) return;
   if (!Array.isArray(state.logs) || state.logs.length === 0) {
-    list.innerHTML = `<div class="log-empty">아직 기록이 없습니다. 경험치를 지급하면 이곳에 쌓여 개별 취소할 수 있습니다.</div>`;
+    list.innerHTML = `<div class="log-empty">아직 기록이 없습니다. 경험치를 지급/차감하면 이곳에 쌓여 개별 취소할 수 있습니다.</div>`;
     return;
   }
   list.innerHTML = state.logs.map(l => {
@@ -628,6 +741,13 @@ function renderStudents() {
     const pct = Math.min(100, s.exp % 100);
     const job = JOBS[s.job] || JOBS.warrior;
 
+    const questButtonsHtml = state.fixedQuests.map(q => {
+      const sign = scoreMode === 1 ? '+' : '-';
+      const cls = scoreMode === 1 ? ('plus' + (q.mana > 0 ? ' has-mana' : '')) : 'minus';
+      const manaTag = (q.mana > 0 && scoreMode === 1) ? ` · +${q.mana}M` : (q.mana > 0 && scoreMode === -1) ? ` · -${q.mana}M` : '';
+      return `<button class="sc-quest-btn ${cls}" onclick="applyQuest(${s.id}, '${q.id}')">${q.label}<br><small>${sign}${q.points} EXP${manaTag}</small></button>`;
+    }).join('');
+
     const card = document.createElement('div');
     card.className = `student-card ${job.color}`;
     card.innerHTML = `
@@ -644,13 +764,11 @@ function renderStudents() {
         <span>다음 레벨까지 ${lv >= 10 ? 0 : 100 - pct} EXP</span>
         <span>${pct} / 100</span>
       </div>
-      <div class="sc-actions">
-        <button class="btn btn-ok btn-sm" onclick="gainExp(${s.id}, 50, '주일 루틴')">+50 주일 루틴</button>
-        <button class="btn btn-primary btn-sm" onclick="gainExp(${s.id}, 50, '주중 지령지')">+50 비밀 지령지</button>
-      </div>
+      <div class="sc-actions">${questButtonsHtml}</div>
       <div class="sc-foot">
         <button class="btn btn-sm" onclick="editStudent(${s.id})">✏️ 수정</button>
-        <button class="btn btn-sm" onclick="adjustExp(${s.id}, -50)">-50</button>
+        <button class="btn btn-sm" onclick="adjustExp(${s.id}, -10)">-10</button>
+        <button class="btn btn-sm" onclick="adjustExp(${s.id}, 10)">+10</button>
         <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">삭제</button>
       </div>
     `;
@@ -668,30 +786,48 @@ function renderStudents() {
     : '🎉 모든 마일스톤 달성!';
 }
 
-function gainExp(id, amount, label) {
-  const s = state.students.find(x => x.id === id);
-  if (!s) return;
+function applyQuest(studentId, questId) {
+  const s = state.students.find(x => x.id === studentId);
+  const q = state.fixedQuests.find(x => x.id === questId);
+  if (!s || !q) return;
+
+  const deltaExp = q.points * scoreMode;
+  const deltaMana = (q.mana || 0) * scoreMode;
+
   const oldLv = getLevel(s.exp);
-  s.exp = Math.max(0, s.exp + amount);
+  const prevExp = s.exp;
+  s.exp = Math.max(0, s.exp + deltaExp);
+  const actualExpDelta = s.exp - prevExp;
   const newLv = getLevel(s.exp);
 
   const oldMana = state.mana;
-  state.mana = Math.min(100, state.mana + 1);
-  const appliedMana = state.mana - oldMana;
+  if (deltaMana !== 0) {
+    state.mana = Math.max(0, Math.min(100, state.mana + deltaMana));
+  }
+  const actualManaDelta = state.mana - oldMana;
 
-  pushLog({ studentId: s.id, studentName: s.name, label, expDelta: amount, manaDelta: appliedMana });
+  const actionTag = scoreMode === 1 ? q.label : `${q.label} (차감)`;
+  pushLog({
+    studentId: s.id,
+    studentName: s.name,
+    label: actionTag,
+    expDelta: actualExpDelta,
+    manaDelta: actualManaDelta
+  });
+
   saveState();
   renderStudents();
   renderMana();
   renderLogs();
 
   const hitStage = state.manaConfig.stages.find(st => st.n === state.mana && state.mana > oldMana);
-  if (newLv > oldLv) {
-    showToast(`🎉 ${s.name} Lv.${newLv} 레벨업! (+1 MANA)`);
+  if (scoreMode === 1 && newLv > oldLv) {
+    showToast(`🎉 ${s.name} Lv.${newLv} 레벨업!`);
   } else if (hitStage) {
     showToast(`🏆 축하합니다! ${hitStage.n} MANA (${hitStage.desc}) 개방!`);
   } else {
-    showToast(`✅ ${s.name} ${label} +${amount} EXP (+1 MANA)`);
+    const signStr = actualExpDelta >= 0 ? `+${actualExpDelta}` : `${actualExpDelta}`;
+    showToast(`${scoreMode === 1 ? '✅' : '➖'} ${s.name} [${q.label}] ${signStr} EXP`);
   }
 }
 
@@ -872,6 +1008,41 @@ function renderPrintSheet() {
   `;
 }
 
+function renderHintSheet() {
+  const wk = document.getElementById('weekSelect').value;
+  const q = QUESTS[wk];
+  if (!q.warrior.hint) {
+    alert('1~3주차 사자성어 미션에만 별도 키워드 힌트가 있습니다.');
+    return;
+  }
+  const makeHintCard = (jobKey) => {
+    const j = JOBS[jobKey];
+    const d = q[jobKey];
+    return `
+      <div class="quest-card" style="border-style:dashed; border-color:#f59e0b; background:#fffbeb;">
+        <div class="qc-head" style="border-bottom-color:#f59e0b;">
+          <div style="font-size:17px;font-weight:900;">
+            <span class="badge ${j.bg}" style="font-size:12px;">${j.icon} ${j.name}</span> [비밀 힌트 카드]
+          </div>
+          <span style="background:#fef3c7;color:#b45309;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:800;">${wk}주차 힌트</span>
+        </div>
+        <div style="font-size:14px;color:#475569;">도저히 모르겠을 때만 살짝 열어보세요!</div>
+        <div class="qc-box" style="background:#fff; border-color:#fcd34d; text-align:center; padding:18px;">
+          <div style="font-size:13px;font-weight:800;color:#b45309;margin-bottom:6px;">🔑 키워드 힌트</div>
+          <div style="font-size:26px;font-weight:900;color:#0f172a;">${d.hint}</div>
+        </div>
+      </div>
+    `;
+  };
+  document.getElementById('print-paper').innerHTML = `
+    ${makeHintCard('warrior')}
+    <div class="cut-line">✂️ ------------------ 가위로 자르는 선 (CUT LINE 1) ------------------ ✂️</div>
+    ${makeHintCard('detective')}
+    <div class="cut-line">✂️ ------------------ 가위로 자르는 선 (CUT LINE 2) ------------------ ✂️</div>
+    ${makeHintCard('guardian')}
+  `;
+}
+
 function renderAnswerTable() {
   let rows = `<thead><tr><th style="width:70px;">주차</th><th style="width:110px;">직업</th><th>미션 내용</th><th style="width:180px;">정답 / 기준</th></tr></thead><tbody>`;
   for (let w = 1; w <= 8; w++) {
@@ -932,6 +1103,7 @@ function importBackup(ev) {
       const parsed = JSON.parse(reader.result);
       if (!Array.isArray(parsed.students)) throw new Error();
       if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
+      if (!Array.isArray(parsed.fixedQuests) || !parsed.fixedQuests.length) parsed.fixedQuests = defaultFixedQuests();
       if (!Array.isArray(parsed.logs)) parsed.logs = [];
       state = parsed;
       saveState();
