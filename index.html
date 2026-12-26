@@ -75,7 +75,8 @@
     padding: 12px 14px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px;
     justify-content: space-between; align-items: center;
   }
-  .toolbar input, .toolbar select, .edit-panel input[type="text"], .edit-panel input[type="number"] {
+  .toolbar input, .toolbar select, .edit-panel input[type="text"], .edit-panel input[type="number"],
+  .mission-editor-panel input[type="text"], .mission-editor-panel textarea {
     background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px;
     padding: 7px 10px; font-size: 13px;
   }
@@ -90,16 +91,22 @@
   .mode-btn.active-plus { background: var(--ok); color: #022c22; }
   .mode-btn.active-minus { background: var(--danger); color: #fff; }
 
-  .quest-editor-panel {
+  .quest-editor-panel, .mission-editor-panel {
     display: none; background: var(--panel); border: 1.5px solid var(--accent); border-radius: 10px;
     padding: 14px; margin-bottom: 16px; flex-direction: column; gap: 10px;
   }
-  .quest-editor-panel.open { display: flex; }
+  .quest-editor-panel.open, .mission-editor-panel.open { display: flex; }
   .qe-row {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px;
   }
   .qe-row label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+  .me-card {
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .me-card label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+  .me-card textarea { width: 100%; min-height: 48px; resize: vertical; }
 
   .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 12px; }
   .student-card {
@@ -130,7 +137,6 @@
   .sc-quest-btn:hover { filter: brightness(1.12); }
   .sc-foot { display: flex; justify-content: space-between; gap: 6px; border-top: 1px solid #334155; padding-top: 8px; }
 
-  /* 최근 기록 / 개별 롤백 패널 */
   .log-panel {
     background: var(--panel); border: 1px solid #334155; border-radius: 12px;
     padding: 14px 16px; margin-top: 20px;
@@ -301,7 +307,6 @@
       </div>
     </div>
 
-    <!-- 고정 퀘스트 항목/점수 편집 패널 -->
     <div class="quest-editor-panel" id="quest-editor-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <strong style="color:var(--accent); font-size:14px;">⚙️ 고정 퀘스트 항목 · 점수 · 마나 연동 편집</strong>
@@ -316,7 +321,6 @@
 
     <div class="student-grid" id="student-grid"></div>
 
-    <!-- 최근 지급 기록 및 개별 롤백 영역 -->
     <div class="log-panel">
       <div class="log-head">
         <h3>🕒 최근 지급 기록 · 개별 롤백 (최근 30건)</h3>
@@ -368,7 +372,7 @@
     <div class="toolbar no-print">
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <strong>주차 선택:</strong>
-        <select id="weekSelect" onchange="renderPrintSheet()">
+        <select id="weekSelect" onchange="onWeekChange()">
           <option value="1">1주차: 직업별 사자성어 + 뜻 공부</option>
           <option value="2">2주차: 직업별 사자성어 + 뜻 공부 (온고지신)</option>
           <option value="3">3주차: 직업별 사자성어 + 뜻 공부</option>
@@ -380,18 +384,35 @@
         </select>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="toggleMissionEditor()">✏️ 지령지 편집 (PIN)</button>
         <button class="btn btn-warn" onclick="renderHintSheet()">💡 별도 힌트 종이 보기</button>
         <button class="btn" onclick="renderPrintSheet()">📄 문제 종이 보기</button>
         <button class="btn btn-primary" onclick="window.print()">🖨️ 현재 화면 A4 인쇄</button>
       </div>
     </div>
+
+    <div class="mission-editor-panel no-print" id="mission-editor-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong style="color:var(--accent); font-size:14px;">✏️ 선택 주차 지령지 &amp; 정답 직접 편집 (저장 시 클라우드 반영)</strong>
+        <span style="font-size:12px; color:var(--muted);" id="me-week-label"></span>
+      </div>
+      <div id="me-form" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-sm" onclick="closeMissionEditor()">닫기</button>
+        <button class="btn btn-ok btn-sm" onclick="saveMissionEdits()">✅ 지령지 저장</button>
+      </div>
+    </div>
+
     <div class="print-paper" id="print-paper"></div>
   </section>
 
   <section id="tab-answer" class="tab-panel">
     <div class="toolbar no-print">
       <strong>📋 교사용 1~8주차 정답 치트시트 (상식 더하기)</strong>
-      <button class="btn btn-primary" onclick="window.print()">🖨️ 정답표 A4 인쇄</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="openTab('tab-print', document.querySelectorAll('.tab-btn')[2]); toggleMissionEditor();">✏️ 지령지·정답 편집 (PIN)</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ 정답표 A4 인쇄</button>
+      </div>
     </div>
     <div class="print-paper" style="justify-content:flex-start; gap:12px;">
       <div style="border-bottom:2px solid #0f172a; padding-bottom:8px; display:flex; justify-content:space-between; align-items:flex-end;">
@@ -437,6 +458,7 @@
 
 <script>
 const STORAGE_KEY = 'guild_2027_s1_state_v2';
+const ADMIN_PIN = '2027'; // 교사용 지령지 편집 PIN 번호 (원하는 숫자로 변경 가능)
 
 const JOBS = {
   warrior: { name: '믿음의 용사', icon: '🛡️', color: 'warrior', bg: 'bg-warrior' },
@@ -453,56 +475,58 @@ function defaultFixedQuests() {
   ];
 }
 
-const QUESTS = {
-  1: {
-    title: '1주차: 직업별 사자성어 + 뜻 공부',
-    warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">7️⃣⤵️ 8️⃣⤴️</strong>', hint: '숫자, 도전', a: '사자성어: __________ / 뜻: __________________', ans: '칠전팔기 (포기하지 않고 끝까지 도전함)' },
-    detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">1️⃣📚 1️⃣0️⃣✨</strong>', hint: '정리, 한눈에', a: '사자성어: __________ / 뜻: __________________', ans: '일목요연 (한눈에 보기 쉽게 정리되어 분명함)' },
-    guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🤝❤️ 🤝🧠</strong>', hint: '입장 바꾸기', a: '사자성어: __________ / 뜻: __________________', ans: '역지사지 (입장을 바꾸어 서로를 이해함)' }
-  },
-  2: {
-    title: '2주차: 직업별 사자성어 + 뜻 공부',
-    warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🛡️⚔️ 🧱💪</strong>', hint: '100번, 꺾이지 않음', a: '사자성어: __________ / 뜻: __________________', ans: '백절불굴 (어떤 어려움에도 뜻을 굽히지 않음)' },
-    detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">📜👀 💡✨</strong>', hint: '옛것, 새것', a: '사자성어: __________ / 뜻: __________________', ans: '온고지신 (옛것을 익히고 그것을 통해 새것을 앎)' },
-    guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">😊🤝 😥🤝</strong>', hint: '기쁨, 슬픔, 함께', a: '사자성어: __________ / 뜻: __________________', ans: '동고동락 (기쁜 일과 힘든 일을 함께함)' }
-  },
-  3: {
-    title: '3주차: 직업별 사자성어 + 뜻 공부',
-    warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🚀🔥 🛑❌</strong>', hint: '뜻, 반드시 이룸', a: '사자성어: __________ / 뜻: __________________', ans: '유지경성 (마음을 먹고 노력하면 반드시 이룸)' },
-    detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🔍💧 🪨🕳️</strong>', hint: '물방울, 돌', a: '사자성어: __________ / 뜻: __________________', ans: '수적천석 (꾸준히 탐구하면 큰일을 이룸)' },
-    guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">➕🎁 ➕❤️</strong>', hint: '한마음, 하나', a: '사자성어: __________ / 뜻: __________________', ans: '일심동체 (모두가 한마음으로 똘똘 뭉침)' }
-  },
-  4: {
-    title: '4주차: 초성퀴즈 (직업 핵심 단어)',
-    warrior: { q: '초성퀴즈: <strong>[ ㅂㅍ ]</strong> (믿음의 용사가 적의 공격을 막을 때 드는 것)', a: '정답: ', ans: '방패' },
-    detective: { q: '초성퀴즈: <strong>[ ㅈㅎ ]</strong> (솔로몬이 하나님께 구한 가장 소중한 것)', a: '정답: ', ans: '지혜' },
-    guardian: { q: '초성퀴즈: <strong>[ ㅅㄹ ]</strong> (예수님이 우리에게 가장 강조하신 첫 번째 마음)', a: '정답: ', ans: '사랑' }
-  },
-  5: {
-    title: '5주차: 초성퀴즈 (직업 핵심 문장)',
-    warrior: { q: '초성퀴즈: <strong>[ ㅁㅇㅇ ㅂㅍㄹ ㄱㅈㄹ ]</strong> (용사의 다짐)', a: '정답 문장: ', ans: '믿음의 방패를 가져라' },
-    detective: { q: '초성퀴즈: <strong>[ ㅈㅎㅇ ㄱㅂㅇ ㅁㅆㅇㄹ ]</strong> (탐정의 다짐)', a: '정답 문장: ', ans: '지혜의 근본은 말씀이라' },
-    guardian: { q: '초성퀴즈: <strong>[ ㅅㄹㅇ ㄱㅎㄱ ㅂㅊㄹ ]</strong> (지킴이의 다짐)', a: '정답 문장: ', ans: '사랑은 구하고 베푸라' }
-  },
-  6: {
-    title: '6주차: 성경 공부 (부모님과 함께)',
-    warrior: { q: '부모님과 함께 <strong>[여호수아 1:9]</strong>를 읽고 가장 힘이 되는 단어 1개 적기', a: '힘이 되는 단어: ', ans: '부모님과 함께 읽고 단어 기입 시 통과' },
-    detective: { q: '부모님과 함께 <strong>[잠언 1:7]</strong>을 읽고 지혜의 근본이 무엇인지 적기', a: '지혜의 근본: ', ans: '여호와를 경외하는 것 (유사 답변 인정)' },
-    guardian: { q: '부모님과 함께 <strong>[고린도전서 13:4]</strong>를 읽고 사랑의 특징 2가지 적기', a: '사랑은 ① ____________ ② ____________', ans: '오래 참고 / 온유하며 (번역본 차이 인정)' }
-  },
-  7: {
-    title: '7주차: 나의 일상 생활 (부모님과 함께)',
-    warrior: { q: '이번 주 포기하고 싶었지만 끝까지 해낸 일 적고 부모님 칭찬 한마디 받아오기', a: '끝까지 해낸 일: ____________ / 부모님 칭찬: ____________', ans: '기록 및 부모님 확인 시 통과' },
-    detective: { q: '이번 주 새롭게 알게 된 상식·발견 1가지를 부모님께 설명하고 확인 사인받기', a: '새로 알게 된 것: ____________ / 부모님 사인: ____________', ans: '기록 및 부모님 사인 시 통과' },
-    guardian: { q: '이번 주 부모님을 위해 스스로 한 착한 일 1가지와 부모님의 반응 적기', a: '내가 한 일: ____________ / 부모님 반응: ____________', ans: '기록 및 반응 기입 시 통과' }
-  },
-  8: {
-    title: '8주차: 나의 교회 생활 (부모님과 함께)',
-    warrior: { q: '우리 초등부를 위해 내가 지키고 싶은 약속 1가지 적고 부모님과 기도하기', a: '나의 약속: ', ans: '한 줄 이상 작성 시 통과' },
-    detective: { q: '이번 8주 동안 들은 말씀 중 가장 기억에 남는 내용 1가지를 부모님께 들려드리기', a: '기억에 남는 말씀: ', ans: '한 줄 이상 작성 시 통과' },
-    guardian: { q: '우리 반 친구나 선생님을 위한 축복 기도문을 부모님과 함께 한 줄 적기', a: '축복 기도문: ', ans: '한 줄 이상 작성 시 통과' }
-  }
-};
+function defaultQuests() {
+  return {
+    1: {
+      title: '1주차: 직업별 사자성어 + 뜻 공부',
+      warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">7️⃣⤵️ 8️⃣⤴️</strong>', hint: '숫자, 도전', a: '사자성어: __________ / 뜻: __________________', ans: '칠전팔기 (포기하지 않고 끝까지 도전함)' },
+      detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">1️⃣📚 1️⃣0️⃣✨</strong>', hint: '정리, 한눈에', a: '사자성어: __________ / 뜻: __________________', ans: '일목요연 (한눈에 보기 쉽게 정리되어 분명함)' },
+      guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🤝❤️ 🤝🧠</strong>', hint: '입장 바꾸기', a: '사자성어: __________ / 뜻: __________________', ans: '역지사지 (입장을 바꾸어 서로를 이해함)' }
+    },
+    2: {
+      title: '2주차: 직업별 사자성어 + 뜻 공부',
+      warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🛡️⚔️ 🧱💪</strong>', hint: '100번, 꺾이지 않음', a: '사자성어: __________ / 뜻: __________________', ans: '백절불굴 (어떤 어려움에도 뜻을 굽히지 않음)' },
+      detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">📜👀 💡✨</strong>', hint: '옛것, 새것', a: '사자성어: __________ / 뜻: __________________', ans: '온고지신 (옛것을 익히고 그것을 통해 새것을 앎)' },
+      guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">😊🤝 😥🤝</strong>', hint: '기쁨, 슬픔, 함께', a: '사자성어: __________ / 뜻: __________________', ans: '동고동락 (기쁜 일과 힘든 일을 함께함)' }
+    },
+    3: {
+      title: '3주차: 직업별 사자성어 + 뜻 공부',
+      warrior: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🚀🔥 🛑❌</strong>', hint: '뜻, 반드시 이룸', a: '사자성어: __________ / 뜻: __________________', ans: '유지경성 (마음을 먹고 노력하면 반드시 이룸)' },
+      detective: { q: '이모티콘 사자성어: <strong style="font-size:24px;">🔍💧 🪨🕳️</strong>', hint: '물방울, 돌', a: '사자성어: __________ / 뜻: __________________', ans: '수적천석 (꾸준히 탐구하면 큰일을 이룸)' },
+      guardian: { q: '이모티콘 사자성어: <strong style="font-size:24px;">➕🎁 ➕❤️</strong>', hint: '한마음, 하나', a: '사자성어: __________ / 뜻: __________________', ans: '일심동체 (모두가 한마음으로 똘똘 뭉침)' }
+    },
+    4: {
+      title: '4주차: 초성퀴즈 (직업 핵심 단어)',
+      warrior: { q: '초성퀴즈: <strong>[ ㅂㅍ ]</strong> (믿음의 용사가 적의 공격을 막을 때 드는 것)', a: '정답: ', ans: '방패' },
+      detective: { q: '초성퀴즈: <strong>[ ㅈㅎ ]</strong> (솔로몬이 하나님께 구한 가장 소중한 것)', a: '정답: ', ans: '지혜' },
+      guardian: { q: '초성퀴즈: <strong>[ ㅅㄹ ]</strong> (예수님이 우리에게 가장 강조하신 첫 번째 마음)', a: '정답: ', ans: '사랑' }
+    },
+    5: {
+      title: '5주차: 초성퀴즈 (직업 핵심 문장)',
+      warrior: { q: '초성퀴즈: <strong>[ ㅁㅇㅇ ㅂㅍㄹ ㄱㅈㄹ ]</strong> (용사의 다짐)', a: '정답 문장: ', ans: '믿음의 방패를 가져라' },
+      detective: { q: '초성퀴즈: <strong>[ ㅈㅎㅇ ㄱㅂㅇ ㅁㅆㅇㄹ ]</strong> (탐정의 다짐)', a: '정답 문장: ', ans: '지혜의 근본은 말씀이라' },
+      guardian: { q: '초성퀴즈: <strong>[ ㅅㄹㅇ ㄱㅎㄱ ㅂㅍㄹ ]</strong> (지킴이의 다짐)', a: '정답 문장: ', ans: '사랑은 구하고 베풀라' }
+    },
+    6: {
+      title: '6주차: 성경 공부 (부모님과 함께)',
+      warrior: { q: '부모님과 함께 <strong>[여호수아 1:9]</strong>를 읽고 가장 힘이 되는 단어 1개 적기', a: '힘이 되는 단어: ', ans: '부모님과 함께 읽고 단어 기입 시 통과' },
+      detective: { q: '부모님과 함께 <strong>[잠언 1:7]</strong>을 읽고 지혜의 근본이 무엇인지 적기', a: '지혜의 근본: ', ans: '여호와를 경외하는 것 (유사 답변 인정)' },
+      guardian: { q: '부모님과 함께 <strong>[고린도전서 13:4]</strong>를 읽고 사랑의 특징 2가지 적기', a: '사랑은 ① ____________ ② ____________', ans: '오래 참고 / 온유하며 (번역본 차이 인정)' }
+    },
+    7: {
+      title: '7주차: 나의 일상 생활 (부모님과 함께)',
+      warrior: { q: '이번 주 포기하고 싶었지만 끝까지 해낸 일 적고 부모님 칭찬 한마디 받아오기', a: '끝까지 해낸 일: ____________ / 부모님 칭찬: ____________', ans: '기록 및 부모님 확인 시 통과' },
+      detective: { q: '이번 주 새롭게 알게 된 상식·발견 1가지를 부모님께 설명하고 확인 사인받기', a: '새로 알게 된 것: ____________ / 부모님 사인: ____________', ans: '기록 및 부모님 사인 시 통과' },
+      guardian: { q: '이번 주 부모님을 위해 스스로 한 착한 일 1가지와 부모님의 반응 적기', a: '내가 한 일: ____________ / 부모님 반응: ____________', ans: '기록 및 반응 기입 시 통과' }
+    },
+    8: {
+      title: '8주차: 나의 교회 생활 (부모님과 함께)',
+      warrior: { q: '우리 초등부를 위해 내가 지키고 싶은 약속 1가지 적고 부모님과 기도하기', a: '나의 약속: ', ans: '한 줄 이상 작성 시 통과' },
+      detective: { q: '이번 8주 동안 들은 말씀 중 가장 기억에 남는 내용 1가지를 부모님께 들려드리기', a: '기억에 남는 말씀: ', ans: '한 줄 이상 작성 시 통과' },
+      guardian: { q: '우리 반 친구나 선생님을 위한 축복 기도문을 부모님과 함께 한 줄 적기', a: '축복 기도문: ', ans: '한 줄 이상 작성 시 통과' }
+    }
+  };
+}
 
 const WORDS = {
   easy: ['눈사람', '선글라스 낀 강아지', '우산 쓰고 비 맞는 사람', '햄버거', '피자 한 조각'],
@@ -530,6 +554,7 @@ function defaultState() {
     mana: 0,
     manaConfig: defaultManaConfig(),
     fixedQuests: defaultFixedQuests(),
+    quests: defaultQuests(),
     logs: [],
     students: [
       { id: 1, name: '용사 1', job: 'warrior', exp: 0 },
@@ -547,8 +572,9 @@ function defaultState() {
 }
 
 let state = loadState();
-let scoreMode = 1; // 1 = 지급(+), -1 = 차감(-)
+let scoreMode = 1;
 let timerRef = null;
+let missionEditUnlocked = false;
 window._cloudPush = null;
 
 function loadState() {
@@ -559,6 +585,7 @@ function loadState() {
     if (!Array.isArray(parsed.students)) return defaultState();
     if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
     if (!Array.isArray(parsed.fixedQuests) || !parsed.fixedQuests.length) parsed.fixedQuests = defaultFixedQuests();
+    if (!parsed.quests || !parsed.quests[1]) parsed.quests = defaultQuests();
     if (!Array.isArray(parsed.logs)) parsed.logs = [];
     return parsed;
   } catch {
@@ -577,12 +604,15 @@ function applyRemoteState(remote) {
   if (!remote || !Array.isArray(remote.students)) return;
   if (!remote.manaConfig) remote.manaConfig = defaultManaConfig();
   if (!Array.isArray(remote.fixedQuests) || !remote.fixedQuests.length) remote.fixedQuests = defaultFixedQuests();
+  if (!remote.quests || !remote.quests[1]) remote.quests = defaultQuests();
   if (!Array.isArray(remote.logs)) remote.logs = [];
   state = remote;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   renderStudents();
   renderMana();
   renderLogs();
+  renderPrintSheet();
+  renderAnswerTable();
 }
 
 function setScoreMode(m) {
@@ -723,7 +753,7 @@ function openTab(id, btn) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
 }
 
 function getLevel(exp) {
@@ -973,9 +1003,88 @@ function changeMana(delta) {
   renderMana();
 }
 
+/* ===== 지령지 & 정답표 직접 편집 (PIN 보호) ===== */
+function escapeAttr(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function onWeekChange() {
+  renderPrintSheet();
+  if (document.getElementById('mission-editor-panel').classList.contains('open')) {
+    populateMissionEditor();
+  }
+}
+
+function toggleMissionEditor() {
+  const panel = document.getElementById('mission-editor-panel');
+  if (panel.classList.contains('open')) {
+    panel.classList.remove('open');
+    return;
+  }
+  if (!missionEditUnlocked) {
+    const input = prompt('교사용 지령지 편집 PIN 번호를 입력하세요.');
+    if (input === null) return;
+    if (input !== ADMIN_PIN) {
+      alert('PIN 번호가 올바르지 않습니다.');
+      return;
+    }
+    missionEditUnlocked = true;
+  }
+  panel.classList.add('open');
+  populateMissionEditor();
+}
+
+function closeMissionEditor() {
+  document.getElementById('mission-editor-panel').classList.remove('open');
+}
+
+function populateMissionEditor() {
+  const wk = document.getElementById('weekSelect').value;
+  const q = state.quests[wk];
+  document.getElementById('me-week-label').textContent = `현재 편집 중: ${wk}주차`;
+  const jobs = ['warrior', 'detective', 'guardian'];
+
+  let html = `
+    <div class="me-card">
+      <label>주차 제목 <input type="text" id="me-title" value="${escapeAttr(q.title)}"></label>
+    </div>
+  `;
+  jobs.forEach(k => {
+    const d = q[k];
+    html += `
+      <div class="me-card">
+        <strong style="font-size:13px;">${JOBS[k].icon} ${JOBS[k].name}</strong>
+        <label>문제 내용 (HTML 태그 사용 가능) <textarea id="me-q-${k}">${escapeAttr(d.q)}</textarea></label>
+        <label>답안 칸 문구 <input type="text" id="me-a-${k}" value="${escapeAttr(d.a)}"></label>
+        <label>교사용 정답 / 통과 기준 <input type="text" id="me-ans-${k}" value="${escapeAttr(d.ans)}"></label>
+        <label>키워드 힌트 (비워두면 힌트 없음) <input type="text" id="me-hint-${k}" value="${escapeAttr(d.hint || '')}"></label>
+      </div>
+    `;
+  });
+  document.getElementById('me-form').innerHTML = html;
+}
+
+function saveMissionEdits() {
+  const wk = document.getElementById('weekSelect').value;
+  const q = state.quests[wk];
+  q.title = document.getElementById('me-title').value.trim() || q.title;
+  ['warrior', 'detective', 'guardian'].forEach(k => {
+    q[k].q = document.getElementById(`me-q-${k}`).value;
+    q[k].a = document.getElementById(`me-a-${k}`).value;
+    q[k].ans = document.getElementById(`me-ans-${k}`).value;
+    const h = document.getElementById(`me-hint-${k}`).value.trim();
+    if (h) q[k].hint = h;
+    else delete q[k].hint;
+  });
+  saveState();
+  renderPrintSheet();
+  renderAnswerTable();
+  showToast(`✅ ${wk}주차 지령지·정답이 저장되었습니다.`);
+}
+
 function renderPrintSheet() {
   const wk = document.getElementById('weekSelect').value;
-  const q = QUESTS[wk];
+  const q = state.quests[wk];
   const makeCard = (jobKey) => {
     const j = JOBS[jobKey];
     const d = q[jobKey];
@@ -1011,9 +1120,9 @@ function renderPrintSheet() {
 
 function renderHintSheet() {
   const wk = document.getElementById('weekSelect').value;
-  const q = QUESTS[wk];
-  if (!q.warrior.hint) {
-    alert('1~3주차 사자성어 미션에만 별도 키워드 힌트가 있습니다.');
+  const q = state.quests[wk];
+  if (!q.warrior.hint && !q.detective.hint && !q.guardian.hint) {
+    alert('이 주차에는 등록된 키워드 힌트가 없습니다. (편집 버튼에서 추가할 수 있습니다)');
     return;
   }
   const makeHintCard = (jobKey) => {
@@ -1030,7 +1139,7 @@ function renderHintSheet() {
         <div style="font-size:14px;color:#475569;">도저히 모르겠을 때만 살짝 열어보세요!</div>
         <div class="qc-box" style="background:#fff; border-color:#fcd34d; text-align:center; padding:18px;">
           <div style="font-size:13px;font-weight:800;color:#b45309;margin-bottom:6px;">🔑 키워드 힌트</div>
-          <div style="font-size:26px;font-weight:900;color:#0f172a;">${d.hint}</div>
+          <div style="font-size:26px;font-weight:900;color:#0f172a;">${d.hint || '(힌트 없음)'}</div>
         </div>
       </div>
     `;
@@ -1047,7 +1156,7 @@ function renderHintSheet() {
 function renderAnswerTable() {
   let rows = `<thead><tr><th style="width:70px;">주차</th><th style="width:110px;">직업</th><th>미션 내용</th><th style="width:180px;">정답 / 기준</th></tr></thead><tbody>`;
   for (let w = 1; w <= 8; w++) {
-    const q = QUESTS[w];
+    const q = state.quests[w];
     ['warrior', 'detective', 'guardian'].forEach((k, idx) => {
       rows += `<tr>`;
       if (idx === 0) rows += `<td rowspan="3" style="text-align:center;font-weight:800;background:#f1f5f9;">${w}주차</td>`;
@@ -1105,12 +1214,15 @@ function importBackup(ev) {
       if (!Array.isArray(parsed.students)) throw new Error();
       if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
       if (!Array.isArray(parsed.fixedQuests) || !parsed.fixedQuests.length) parsed.fixedQuests = defaultFixedQuests();
+      if (!parsed.quests || !parsed.quests[1]) parsed.quests = defaultQuests();
       if (!Array.isArray(parsed.logs)) parsed.logs = [];
       state = parsed;
       saveState();
       renderStudents();
       renderMana();
       renderLogs();
+      renderPrintSheet();
+      renderAnswerTable();
       showToast('📂 백업 데이터를 불러왔습니다.');
     } catch {
       alert('올바른 백업 JSON 파일이 아닙니다.');
@@ -1120,12 +1232,14 @@ function importBackup(ev) {
 }
 
 function resetAll() {
-  if (!confirm('모든 학생 경험치, 마나, 기록, 커스텀 설정을 초기 상태로 되돌릴까요?')) return;
+  if (!confirm('모든 학생 경험치, 마나, 기록, 지령지, 커스텀 설정을 초기 상태로 되돌릴까요?')) return;
   state = defaultState();
   saveState();
   renderStudents();
   renderMana();
   renderLogs();
+  renderPrintSheet();
+  renderAnswerTable();
   showToast('초기화 완료');
 }
 
