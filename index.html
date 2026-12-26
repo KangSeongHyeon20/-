@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>2027 시즌1 초등부 모험가 길드 통합 관리 센터</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-light: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --warrior: #ea580c;
+    --detective: #9333ea;
+    --guardian: #0284c7;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: #020617; border-bottom: 1px solid #334155; padding: 14px 24px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .brand h1 { font-size: 20px; font-weight: 900; color: var(--accent); }
+  .brand p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: none; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: 0.15s; background: var(--panel-light); color: var(--text);
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn-primary { background: var(--accent); color: #020617; }
+  .btn-ok { background: var(--ok); color: #022c22; }
+  .btn-warn { background: var(--warn); color: #451a03; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+  nav.tabs {
+    display: flex; gap: 6px; padding: 12px 24px 0; border-bottom: 1px solid #334155; background: #0f172a;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: transparent; color: var(--muted); border: none; border-bottom: 3px solid transparent;
+    padding: 10px 16px; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .summary-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  .stat-card {
+    background: var(--panel); border: 1px solid #334155; border-radius: 10px; padding: 14px 16px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .stat-val { font-size: 26px; font-weight: 900; margin-top: 4px; color: #fff; }
+  .stat-sub { font-size: 12px; color: var(--accent); margin-top: 4px; }
+
+  .toolbar {
+    background: var(--panel); border: 1px solid #334155; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: space-between; align-items: center;
+  }
+  .toolbar input, .toolbar select, .edit-panel input[type="text"], .edit-panel input[type="number"] {
+    background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 6px;
+    padding: 7px 10px; font-size: 13px;
+  }
+
+  .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .student-card {
+    background: var(--panel); border: 1.5px solid #334155; border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .student-card.warrior { border-top: 4px solid var(--warrior); }
+  .student-card.detective { border-top: 4px solid var(--detective); }
+  .student-card.guardian { border-top: 4px solid var(--guardian); }
+  .sc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; color: #fff; }
+  .bg-warrior { background: var(--warrior); }
+  .bg-detective { background: var(--detective); }
+  .bg-guardian { background: var(--guardian); }
+  .sc-name { font-size: 16px; font-weight: 900; }
+  .sc-level { font-size: 14px; font-weight: 900; color: #fde047; }
+  .exp-bar { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+  .exp-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.2s; }
+  .sc-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .sc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sc-foot { display: flex; justify-content: space-between; gap: 6px; border-top: 1px solid #334155; padding-top: 8px; }
+
+  .mana-header {
+    background: var(--panel); border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  .edit-panel {
+    display: none; background: #0f172a; border: 1.5px solid var(--accent); border-radius: 10px;
+    padding: 14px; margin-top: 14px; flex-direction: column; gap: 12px;
+  }
+  .edit-panel.open { display: flex; }
+  .edit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
+  .edit-row label { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+  .edit-row input[type="color"] { width: 32px; height: 28px; border: none; background: none; cursor: pointer; padding: 0; }
+  .stage-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .stage-edit-box {
+    background: var(--panel); border: 1px solid #334155; border-radius: 8px; padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  .milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+  .ms-card {
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; font-size: 13px;
+    cursor: pointer; transition: 0.15s;
+  }
+  .ms-card:hover { border-color: var(--accent); }
+  .ms-card.unlocked { border-color: var(--ok); background: rgba(34, 197, 94, 0.14); }
+  .ms-title { font-weight: 900; font-size: 14px; margin-bottom: 4px; }
+
+  .mana-grid {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px;
+    background: var(--panel); border: 1px solid #334155; border-radius: 12px; padding: 14px;
+  }
+  .mana-cell {
+    aspect-ratio: 1; border-radius: 6px; background: #0f172a; border: 1px solid #334155;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #64748b;
+    cursor: pointer; user-select: none;
+  }
+  .mana-cell.filled { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .mana-cell.milestone { border-color: #f59e0b; border-width: 2px; }
+
+  .print-paper {
+    background: #fff; color: #0f172a; width: 210mm; max-width: 100%; min-height: 280mm;
+    margin: 0 auto; padding: 10mm 12mm; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .quest-card { border: 2px solid #0f172a; border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .qc-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 6px; }
+  .qc-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; }
+  .qc-input { border-bottom: 1.5px dashed #64748b; min-height: 26px; margin-top: 8px; font-size: 13px; color: #475569; padding-top: 4px; }
+  .cut-line { text-align: center; font-size: 11px; color: #94a3b8; margin: 8px 0; }
+  .cheat-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  .cheat-table th { background: #0f172a; color: #fff; padding: 7px; border: 1px solid #334155; }
+  .cheat-table td { padding: 6px 8px; border: 1px solid #cbd5e1; line-height: 1.4; }
+
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .rec-card { background: var(--panel); border: 1px solid #334155; border-radius: 12px; padding: 18px; }
+  .word-display {
+    background: #0f172a; border: 2px dashed var(--accent); border-radius: 10px;
+    padding: 26px 14px; text-align: center; font-size: 28px; font-weight: 900; color: #fde047; margin: 14px 0;
+  }
+  .timer-display { font-size: 56px; font-weight: 900; text-align: center; color: #38bdf8; margin: 10px 0; }
+
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: #22c55e; color: #022c22;
+    padding: 12px 18px; border-radius: 8px; font-weight: 900; font-size: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4); display: none; z-index: 999;
+  }
+
+  @media print {
+    header, nav.tabs, .no-print, #toast { display: none !important; }
+    body { background: #fff; color: #000; }
+    main { padding: 0; max-width: none; }
+    .tab-panel { display: none !important; }
+    .tab-panel.active { display: block !important; }
+    .print-paper { box-shadow: none; width: 100%; padding: 6mm 8mm; min-height: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>⚔️ 2027 시즌1 초등부 모험가 길드 통합 센터</h1>
+    <p>믿음의 용사 · 지혜의 탐정 · 사랑의 지킴이 | 노트북 로컬 자동 저장</p>
+  </div>
+  <div class="header-actions no-print">
+    <button class="btn" onclick="exportBackup()">💾 백업 저장(.json)</button>
+    <label class="btn" style="display:inline-flex;align-items:center;">
+      📂 백업 불러오기
+      <input type="file" accept=".json" onchange="importBackup(event)" style="display:none;">
+    </label>
+    <button class="btn btn-danger" onclick="resetAll()">초기화</button>
+  </div>
+</header>
+
+<nav class="tabs no-print">
+  <button class="tab-btn active" onclick="openTab('tab-exp', this)">📊 실시간 경험치·레벨</button>
+  <button class="tab-btn" onclick="openTab('tab-mana', this)">⚡ 100 마나 코어</button>
+  <button class="tab-btn" onclick="openTab('tab-print', this)">🖨️ 주간 지령지 인쇄</button>
+  <button class="tab-btn" onclick="openTab('tab-answer', this)">📋 교사용 정답표</button>
+  <button class="tab-btn" onclick="openTab('tab-rec', this)">🎮 레크레이션 도우미</button>
+</nav>
+
+<main>
+  <section id="tab-exp" class="tab-panel active">
+    <div class="summary-row">
+      <div class="stat-card">
+        <div class="stat-label">등록 학생 수</div>
+        <div class="stat-val" id="sum-count">10명</div>
+        <div class="stat-sub">직접 추가/수정/삭제 가능</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">연합 마나 코어</div>
+        <div class="stat-val"><span id="sum-mana">0</span> / 100</div>
+        <div class="stat-sub" id="sum-stage">다음 목표: 25 MANA</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lv.5 이상 달성자</div>
+        <div class="stat-val" id="sum-lv5">0명</div>
+        <div class="stat-sub">중간 보급품 대상</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lv.10 완주 달성자</div>
+        <div class="stat-val" id="sum-lv10">0명</div>
+        <div class="stat-sub">S급 소원 선물 대상</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <strong>학생 추가:</strong>
+        <input type="text" id="new-name" placeholder="이름 또는 코드네임" style="width:160px;">
+        <select id="new-job">
+          <option value="warrior">🛡️ 믿음의 용사</option>
+          <option value="detective">🔭 지혜의 탐정</option>
+          <option value="guardian">🕊️ 사랑의 지킴이</option>
+        </select>
+        <button class="btn btn-primary" onclick="addStudent()">+ 추가</button>
+      </div>
+      <div style="font-size:12px; color:var(--muted);">
+        ※ 버튼 클릭 시 EXP <strong>+50</strong> (100마다 1레벨 상승) 및 연합 마나 <strong>+1</strong> 자동 적립
+      </div>
+    </div>
+
+    <div class="student-grid" id="student-grid"></div>
+  </section>
+
+  <section id="tab-mana" class="tab-panel">
+    <div class="mana-header">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 id="mana-title-display" style="font-size:20px;">⚡ 초등부 연합 마나 코어 레이드 (<span id="mana-val">0</span> / 100)</h2>
+          <p id="mana-sub-display" style="font-size:13px; margin-top:4px;">격자 칸을 클릭해서 직접 수동 조정할 수 있습니다.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="toggleManaEditor()">⚙️ 내용·색상 편집</button>
+          <button class="btn btn-sm" onclick="changeMana(-1)">-1</button>
+          <button class="btn btn-primary btn-sm" onclick="changeMana(1)">+1</button>
+          <button class="btn btn-warn btn-sm" onclick="changeMana(5)">+5</button>
+        </div>
+      </div>
+
+      <div class="edit-panel" id="mana-editor">
+        <div style="font-weight:900; color:var(--accent); font-size:13px;">🎨 상단 제목 · 안내 문구 · 글자 색상 수정</div>
+        <div class="edit-row">
+          <label>제목 <input type="text" id="ed-title" style="width:240px;"></label>
+          <label>제목색 <input type="color" id="ed-title-color"></label>
+          <label>안내 문구 <input type="text" id="ed-sub" style="width:280px;"></label>
+          <label>문구색 <input type="color" id="ed-sub-color"></label>
+        </div>
+        <div style="font-weight:900; color:var(--accent); font-size:13px; margin-top:4px;">🏆 STAGE 1 ~ 4 카드 내용 · 목표 수치 · 글자 색상 수정</div>
+        <div class="stage-edit-grid" id="stage-edit-grid"></div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button class="btn btn-sm" onclick="toggleManaEditor()">닫기</button>
+          <button class="btn btn-ok btn-sm" onclick="saveManaConfig()">✅ 변경사항 저장</button>
+        </div>
+      </div>
+
+      <div class="milestones" id="milestones"></div>
+    </div>
+    <div class="mana-grid" id="mana-grid"></div>
+  </section>
+
+  <section id="tab-print" class="tab-panel">
+    <div class="toolbar no-print">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <strong>주차 선택:</strong>
+        <select id="weekSelect" onchange="renderPrintSheet()">
+          <option value="1">1주차: 직업별 사자성어 + 뜻 공부</option>
+          <option value="2">2주차: 직업별 사자성어 + 뜻 공부 (온고지신)</option>
+          <option value="3">3주차: 직업별 사자성어 + 뜻 공부</option>
+          <option value="4">4주차: 초성퀴즈 (직업 핵심 단어)</option>
+          <option value="5">5주차: 초성퀴즈 (직업 핵심 문장)</option>
+          <option value="6">6주차: 성경 공부 (부모님과 함께)</option>
+          <option value="7">7주차: 나의 일상 생활 (부모님과 함께)</option>
+          <option value="8">8주차: 나의 교회 생활 (부모님과 함께)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ 현재 주차 A4 인쇄</button>
+    </div>
+    <div class="print-paper" id="print-paper"></div>
+  </section>
+
+  <section id="tab-answer" class="tab-panel">
+    <div class="toolbar no-print">
+      <strong>📋 교사용 1~8주차 정답 치트시트 (상식 더하기)</strong>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ 정답표 A4 인쇄</button>
+    </div>
+    <div class="print-paper" style="justify-content:flex-start; gap:12px;">
+      <div style="border-bottom:2px solid #0f172a; padding-bottom:8px; display:flex; justify-content:space-between; align-items:flex-end;">
+        <div>
+          <div style="font-size:11px; color:#0284c7; font-weight:800;">2027 SEASON 1 • TEACHER GUIDE</div>
+          <h2 style="font-size:20px;">주차별 비밀 지령지 정답 및 통과 기준</h2>
+        </div>
+        <span style="background:#fee2e2; color:#b91c1c; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:800;">교사 전용</span>
+      </div>
+      <div style="background:#f8fafc; border-left:4px solid #0284c7; padding:8px 10px; font-size:12px;">
+        <strong>검수 원칙:</strong> 시험이 아닌 <strong>'참여와 시도'</strong>가 기준입니다. 답이 조금 틀려도 감점하지 않고 칭찬과 함께 <strong>+50 EXP</strong> 도장을 찍어줍니다.
+      </div>
+      <table class="cheat-table" id="answer-table"></table>
+    </div>
+  </section>
+
+  <section id="tab-rec" class="tab-panel">
+    <div class="rec-grid">
+      <div class="rec-card">
+        <h3>🎨 이어그리기 제시어 랜덤 뽑기</h3>
+        <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="pickWord('all')">전체 랜덤</button>
+          <button class="btn btn-sm" onclick="pickWord('easy')">몸풀기</button>
+          <button class="btn btn-sm" onclick="pickWord('bible')">성경·교회</button>
+          <button class="btn btn-sm" onclick="pickWord('guild')">모험가 길드</button>
+        </div>
+        <div class="word-display" id="word-display">버튼을 눌러 뽑으세요</div>
+      </div>
+      <div class="rec-card">
+        <h3>⏱️ 5초 스피드 타이머</h3>
+        <div class="timer-display" id="timer-display">5</div>
+        <div style="display:flex; justify-content:center; gap:8px;">
+          <button class="btn btn-primary" onclick="startTimer(5)">5초 시작</button>
+          <button class="btn" onclick="startTimer(10)">10초 시작</button>
+          <button class="btn btn-danger" onclick="stopTimer()">정지</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'guild_2027_s1_state_v2';
+
+const JOBS = {
+  warrior: { name: '믿음의 용사', icon: '🛡️', color: 'warrior', bg: 'bg-warrior' },
+  detective: { name: '지혜의 탐정', icon: '🔭', color: 'detective', bg: 'bg-detective' },
+  guardian: { name: '사랑의 지킴이', icon: '🕊️', color: 'guardian', bg: 'bg-guardian' }
+};
+
+const QUESTS = {
+  1: {
+    title: '1주차: 직업별 사자성어 + 뜻 공부',
+    warrior: { q: '이모티콘 사자성어: <strong>7️⃣⤵️ 8️⃣⤴️</strong> (일곱 번 넘어져도 다시 일어남)', a: '사자성어: __________ / 뜻: __________________', ans: '칠전팔기 (포기하지 않고 끝까지 도전함)' },
+    detective: { q: '이모티콘 사자성어: <strong>1️⃣📚 1️⃣0️⃣✨</strong> (한눈에 보기 쉽게 뚜렷함)', a: '사자성어: __________ / 뜻: __________________', ans: '일목요연 (한눈에 보기 쉽게 정리되어 분명함)' },
+    guardian: { q: '이모티콘 사자성어: <strong>🤝❤️ 🤝🧠</strong> (상대방의 처지에서 생각함)', a: '사자성어: __________ / 뜻: __________________', ans: '역지사지 (입장을 바꾸어 서로를 이해함)' }
+  },
+  2: {
+    title: '2주차: 직업별 사자성어 + 뜻 공부',
+    warrior: { q: '이모티콘 사자성어: <strong>🛡️⚔️ 🧱💪</strong> (백 번 꺾여도 굴하지 않음)', a: '사자성어: __________ / 뜻: __________________', ans: '백절불굴 (어떤 어려움에도 뜻을 굽히지 않음)' },
+    detective: { q: '이모티콘 사자성어: <strong>📜👀 💡✨</strong> (옛것을 익히고 새것을 앎)', a: '사자성어: __________ / 뜻: __________________', ans: '온고지신 (옛것을 익히고 그것을 통해 새것을 앎)' },
+    guardian: { q: '이모티콘 사자성어: <strong>😊🤝 😥🤝</strong> (괴로움과 즐거움을 함께 나눔)', a: '사자성어: __________ / 뜻: __________________', ans: '동고동락 (기쁜 일과 힘든 일을 함께함)' }
+  },
+  3: {
+    title: '3주차: 직업별 사자성어 + 뜻 공부',
+    warrior: { q: '이모티콘 사자성어: <strong>🚀🔥 🛑❌</strong> (뜻이 있으면 반드시 이룸)', a: '사자성어: __________ / 뜻: __________________', ans: '유지경성 (마음을 먹고 노력하면 반드시 이룸)' },
+    detective: { q: '이모티콘 사자성어: <strong>🔍💧 🪨🕳️</strong> (작은 물방울이 돌을 뚫음)', a: '사자성어: __________ / 뜻: __________________', ans: '수적천석 (꾸준히 탐구하면 큰일을 이룸)' },
+    guardian: { q: '이모티콘 사자성어: <strong>➕🎁 ➕❤️</strong> (한마음 한뜻으로 서로 도움)', a: '사자성어: __________ / 뜻: __________________', ans: '일심동체 (모두가 한마음으로 똘똘 뭉침)' }
+  },
+  4: {
+    title: '4주차: 초성퀴즈 (직업 핵심 단어)',
+    warrior: { q: '초성퀴즈: <strong>[ ㅂㅍ ]</strong> (믿음의 용사가 적의 공격을 막을 때 드는 것)', a: '정답: ', ans: '방패' },
+    detective: { q: '초성퀴즈: <strong>[ ㅈㅎ ]</strong> (솔로몬이 하나님께 구한 가장 소중한 것)', a: '정답: ', ans: '지혜' },
+    guardian: { q: '초성퀴즈: <strong>[ ㅅㄹ ]</strong> (예수님이 우리에게 가장 강조하신 첫 번째 마음)', a: '정답: ', ans: '사랑' }
+  },
+  5: {
+    title: '5주차: 초성퀴즈 (직업 핵심 문장)',
+    warrior: { q: '초성퀴즈: <strong>[ ㅁㅇㅇ ㅂㅍㄹ ㄱㅈㄹ ]</strong> (용사의 다짐)', a: '정답 문장: ', ans: '믿음의 방패를 가져라' },
+    detective: { q: '초성퀴즈: <strong>[ ㅈㅎㅇ ㄱㅂㅇ ㅁㅆㅇㄹ ]</strong> (탐정의 다짐)', a: '정답 문장: ', ans: '지혜의 근본은 말씀이라' },
+    guardian: { q: '초성퀴즈: <strong>[ ㅅㄹㅇ ㄱㅎㄱ ㅂㅊㄹ ]</strong> (지킴이의 다짐)', a: '정답 문장: ', ans: '사랑은 구하고 베푸라' }
+  },
+  6: {
+    title: '6주차: 성경 공부 (부모님과 함께)',
+    warrior: { q: '부모님과 함께 <strong>[여호수아 1:9]</strong>를 읽고 가장 힘이 되는 단어 1개 적기', a: '힘이 되는 단어: ', ans: '부모님과 함께 읽고 단어 기입 시 통과' },
+    detective: { q: '부모님과 함께 <strong>[잠언 1:7]</strong>을 읽고 지혜의 근본이 무엇인지 적기', a: '지혜의 근본: ', ans: '여호와를 경외하는 것 (유사 답변 인정)' },
+    guardian: { q: '부모님과 함께 <strong>[고린도전서 13:4]</strong>를 읽고 사랑의 특징 2가지 적기', a: '사랑은 ① ____________ ② ____________', ans: '오래 참고 / 온유하며 (번역본 차이 인정)' }
+  },
+  7: {
+    title: '7주차: 나의 일상 생활 (부모님과 함께)',
+    warrior: { q: '이번 주 포기하고 싶었지만 끝까지 해낸 일 적고 부모님 칭찬 한마디 받아오기', a: '끝까지 해낸 일: ____________ / 부모님 칭찬: ____________', ans: '기록 및 부모님 확인 시 통과' },
+    detective: { q: '이번 주 새롭게 알게 된 상식·발견 1가지를 부모님께 설명하고 확인 사인받기', a: '새로 알게 된 것: ____________ / 부모님 사인: ____________', ans: '기록 및 부모님 사인 시 통과' },
+    guardian: { q: '이번 주 부모님을 위해 스스로 한 착한 일 1가지와 부모님의 반응 적기', a: '내가 한 일: ____________ / 부모님 반응: ____________', ans: '기록 및 반응 기입 시 통과' }
+  },
+  8: {
+    title: '8주차: 나의 교회 생활 (부모님과 함께)',
+    warrior: { q: '우리 초등부를 위해 내가 지키고 싶은 약속 1가지 적고 부모님과 기도하기', a: '나의 약속: ', ans: '한 줄 이상 작성 시 통과' },
+    detective: { q: '이번 8주 동안 들은 말씀 중 가장 기억에 남는 내용 1가지를 부모님께 들려드리기', a: '기억에 남는 말씀: ', ans: '한 줄 이상 작성 시 통과' },
+    guardian: { q: '우리 반 친구나 선생님을 위한 축복 기도문을 부모님과 함께 한 줄 적기', a: '축복 기도문: ', ans: '한 줄 이상 작성 시 통과' }
+  }
+};
+
+const WORDS = {
+  easy: ['눈사람', '선글라스 낀 강아지', '우산 쓰고 비 맞는 사람', '햄버거', '피자 한 조각'],
+  bible: ['노아의 방주', '다윗과 골리앗', '요나와 큰 물고기', '홍해 갈라짐', '아기 예수님'],
+  guild: ['보물상자', '방패 든 용사', '돋보기 든 탐정', '천사 날개 지킴이', '마나 코어 포션']
+};
+
+function defaultManaConfig() {
+  return {
+    title: '⚡ 초등부 연합 마나 코어 레이드',
+    titleColor: '#f8fafc',
+    sub: '격자 칸을 클릭해서 직접 수동 조정할 수 있습니다.',
+    subColor: '#94a3b8',
+    stages: [
+      { n: 25, title: 'STAGE 1', desc: '뚱캔 음료 & 스낵 보급', icon: '🧃', titleColor: '#f8fafc', descColor: '#e2e8f0' },
+      { n: 50, title: 'STAGE 2', desc: '15분 미니 레크레이션', icon: '🎮', titleColor: '#f8fafc', descColor: '#e2e8f0' },
+      { n: 75, title: 'STAGE 3', desc: '교사 역조공 와플·토스트', icon: '🧇', titleColor: '#f8fafc', descColor: '#e2e8f0' },
+      { n: 100, title: 'STAGE 4', desc: '피자·치킨 파티 & 선물', icon: '👑', titleColor: '#f8fafc', descColor: '#e2e8f0' }
+    ]
+  };
+}
+
+function defaultState() {
+  return {
+    mana: 0,
+    manaConfig: defaultManaConfig(),
+    students: [
+      { id: 1, name: '용사 1', job: 'warrior', exp: 0 },
+      { id: 2, name: '용사 2', job: 'warrior', exp: 0 },
+      { id: 3, name: '용사 3', job: 'warrior', exp: 0 },
+      { id: 4, name: '용사 4', job: 'warrior', exp: 0 },
+      { id: 5, name: '탐정 1', job: 'detective', exp: 0 },
+      { id: 6, name: '탐정 2', job: 'detective', exp: 0 },
+      { id: 7, name: '탐정 3', job: 'detective', exp: 0 },
+      { id: 8, name: '지킴이 1', job: 'guardian', exp: 0 },
+      { id: 9, name: '지킴이 2', job: 'guardian', exp: 0 },
+      { id: 10, name: '지킴이 3', job: 'guardian', exp: 0 }
+    ]
+  };
+}
+
+let state = loadState();
+let timerRef = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('guild_2027_s1_state_v1');
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.students)) return defaultState();
+    if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
+    return parsed;
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => { el.style.display = 'none'; }, 2400);
+}
+
+function openTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function getLevel(exp) {
+  return Math.min(10, Math.floor(exp / 100) + 1);
+}
+
+function renderStudents() {
+  const grid = document.getElementById('student-grid');
+  grid.innerHTML = '';
+  let lv5 = 0, lv10 = 0;
+
+  state.students.forEach(s => {
+    const lv = getLevel(s.exp);
+    if (lv >= 5) lv5++;
+    if (lv >= 10) lv10++;
+    const pct = Math.min(100, s.exp % 100);
+    const job = JOBS[s.job] || JOBS.warrior;
+
+    const card = document.createElement('div');
+    card.className = `student-card ${job.color}`;
+    card.innerHTML = `
+      <div class="sc-top">
+        <span class="badge ${job.bg}">${job.icon} ${job.name}</span>
+        <span class="sc-level">Lv.${lv}${lv >= 10 ? ' 👑' : lv >= 5 ? ' 🎁' : ''}</span>
+      </div>
+      <div class="sc-top">
+        <div class="sc-name">${s.name}</div>
+        <span style="font-size:13px;font-weight:800;color:var(--accent);">${s.exp} EXP</span>
+      </div>
+      <div class="exp-bar"><div class="exp-fill" style="width:${lv >= 10 ? 100 : pct}%"></div></div>
+      <div class="sc-meta">
+        <span>다음 레벨까지 ${lv >= 10 ? 0 : 100 - pct} EXP</span>
+        <span>${pct} / 100</span>
+      </div>
+      <div class="sc-actions">
+        <button class="btn btn-ok btn-sm" onclick="gainExp(${s.id}, 50, '주일 루틴')">+50 주일 루틴</button>
+        <button class="btn btn-primary btn-sm" onclick="gainExp(${s.id}, 50, '주중 지령지')">+50 비밀 지령지</button>
+      </div>
+      <div class="sc-foot">
+        <button class="btn btn-sm" onclick="editStudent(${s.id})">✏️ 수정</button>
+        <button class="btn btn-sm" onclick="adjustExp(${s.id}, -50)">-50</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">삭제</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.getElementById('sum-count').textContent = `${state.students.length}명`;
+  document.getElementById('sum-mana').textContent = state.mana;
+  document.getElementById('sum-lv5').textContent = `${lv5}명`;
+  document.getElementById('sum-lv10').textContent = `${lv10}명`;
+
+  const nextStage = state.manaConfig.stages.find(st => state.mana < st.n);
+  document.getElementById('sum-stage').textContent = nextStage
+    ? `다음 목표: ${nextStage.n} MANA (${nextStage.desc})`
+    : '🎉 모든 마일스톤 달성!';
+}
+
+function gainExp(id, amount, label) {
+  const s = state.students.find(x => x.id === id);
+  if (!s) return;
+  const oldLv = getLevel(s.exp);
+  s.exp = Math.max(0, s.exp + amount);
+  const newLv = getLevel(s.exp);
+
+  const oldMana = state.mana;
+  state.mana = Math.min(100, state.mana + 1);
+  saveState();
+  renderStudents();
+  renderMana();
+
+  const hitStage = state.manaConfig.stages.find(st => st.n === state.mana && state.mana > oldMana);
+  if (newLv > oldLv) {
+    showToast(`🎉 ${s.name} Lv.${newLv} 레벨업! (+1 MANA)`);
+  } else if (hitStage) {
+    showToast(`🏆 축하합니다! ${hitStage.n} MANA (${hitStage.desc}) 개방!`);
+  } else {
+    showToast(`✅ ${s.name} ${label} +${amount} EXP (+1 MANA)`);
+  }
+}
+
+function adjustExp(id, delta) {
+  const s = state.students.find(x => x.id === id);
+  if (!s) return;
+  s.exp = Math.max(0, s.exp + delta);
+  saveState();
+  renderStudents();
+}
+
+function addStudent() {
+  const name = document.getElementById('new-name').value.trim();
+  const job = document.getElementById('new-job').value;
+  if (!name) return alert('이름 또는 코드네임을 입력해 주세요.');
+  const nextId = state.students.length ? Math.max(...state.students.map(s => s.id)) + 1 : 1;
+  state.students.push({ id: nextId, name, job, exp: 0 });
+  document.getElementById('new-name').value = '';
+  saveState();
+  renderStudents();
+  showToast(`➕ ${name} 추가 완료`);
+}
+
+function editStudent(id) {
+  const s = state.students.find(x => x.id === id);
+  if (!s) return;
+  const newName = prompt('이름 또는 코드네임 수정:', s.name);
+  if (newName === null || !newName.trim()) return;
+  const jobInput = prompt('직업 번호 입력 (1: 믿음의 용사, 2: 지혜의 탐정, 3: 사랑의 지킴이)', s.job === 'warrior' ? '1' : s.job === 'detective' ? '2' : '3');
+  s.name = newName.trim();
+  if (jobInput === '1') s.job = 'warrior';
+  if (jobInput === '2') s.job = 'detective';
+  if (jobInput === '3') s.job = 'guardian';
+  saveState();
+  renderStudents();
+}
+
+function deleteStudent(id) {
+  const s = state.students.find(x => x.id === id);
+  if (!s) return;
+  if (!confirm(`${s.name} 학생을 목록에서 삭제할까요?`)) return;
+  state.students = state.students.filter(x => x.id !== id);
+  saveState();
+  renderStudents();
+}
+
+function toggleManaEditor() {
+  const panel = document.getElementById('mana-editor');
+  const isOpen = panel.classList.toggle('open');
+  if (isOpen) populateManaEditor();
+}
+
+function populateManaEditor() {
+  const cfg = state.manaConfig;
+  document.getElementById('ed-title').value = cfg.title;
+  document.getElementById('ed-title-color').value = cfg.titleColor;
+  document.getElementById('ed-sub').value = cfg.sub;
+  document.getElementById('ed-sub-color').value = cfg.subColor;
+
+  const box = document.getElementById('stage-edit-grid');
+  box.innerHTML = cfg.stages.map((st, idx) => `
+    <div class="stage-edit-box">
+      <div class="edit-row" style="justify-content:space-between;">
+        <input type="text" id="st-title-${idx}" value="${st.title}" style="width:120px;">
+        <label>목표 <input type="number" id="st-n-${idx}" value="${st.n}" min="1" max="100" style="width:60px;"></label>
+      </div>
+      <div class="edit-row">
+        <input type="text" id="st-desc-${idx}" value="${st.desc}" style="width:100%;">
+      </div>
+      <div class="edit-row">
+        <label>아이콘 <input type="text" id="st-icon-${idx}" value="${st.icon}" style="width:42px;text-align:center;"></label>
+        <label>제목색 <input type="color" id="st-tc-${idx}" value="${st.titleColor}"></label>
+        <label>본문색 <input type="color" id="st-dc-${idx}" value="${st.descColor}"></label>
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveManaConfig() {
+  const cfg = state.manaConfig;
+  cfg.title = document.getElementById('ed-title').value.trim() || cfg.title;
+  cfg.titleColor = document.getElementById('ed-title-color').value;
+  cfg.sub = document.getElementById('ed-sub').value.trim();
+  cfg.subColor = document.getElementById('ed-sub-color').value;
+
+  cfg.stages = cfg.stages.map((st, idx) => ({
+    n: Math.max(1, Math.min(100, parseInt(document.getElementById(`st-n-${idx}`).value, 10) || st.n)),
+    title: document.getElementById(`st-title-${idx}`).value.trim() || st.title,
+    desc: document.getElementById(`st-desc-${idx}`).value.trim() || st.desc,
+    icon: document.getElementById(`st-icon-${idx}`).value.trim() || st.icon,
+    titleColor: document.getElementById(`st-tc-${idx}`).value,
+    descColor: document.getElementById(`st-dc-${idx}`).value
+  }));
+
+  saveState();
+  renderStudents();
+  renderMana();
+  toggleManaEditor();
+  showToast('🎨 내용과 글자 색상이 저장되었습니다.');
+}
+
+function renderMana() {
+  const cfg = state.manaConfig;
+  const titleEl = document.getElementById('mana-title-display');
+  titleEl.style.color = cfg.titleColor;
+  titleEl.innerHTML = `${cfg.title} (<span id="mana-val">${state.mana}</span> / 100)`;
+
+  const subEl = document.getElementById('mana-sub-display');
+  subEl.style.color = cfg.subColor;
+  subEl.textContent = cfg.sub;
+
+  const msBox = document.getElementById('milestones');
+  msBox.innerHTML = cfg.stages.map(m => `
+    <div class="ms-card ${state.mana >= m.n ? 'unlocked' : ''}" onclick="toggleManaEditor()" title="클릭하여 내용·색상 수정">
+      <div class="ms-title" style="color:${m.titleColor};">${state.mana >= m.n ? '✅ ' : '🔒 '}${m.title} (${m.n})</div>
+      <div style="color:${m.descColor};">${m.desc}</div>
+    </div>
+  `).join('');
+
+  const grid = document.getElementById('mana-grid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= 100; i++) {
+    const cell = document.createElement('div');
+    const st = cfg.stages.find(s => s.n === i);
+    cell.className = `mana-cell ${i <= state.mana ? 'filled' : ''} ${st ? 'milestone' : ''}`;
+    cell.textContent = st ? `${i}${st.icon}` : i;
+    cell.onclick = () => { state.mana = i; saveState(); renderStudents(); renderMana(); };
+    grid.appendChild(cell);
+  }
+}
+
+function changeMana(delta) {
+  state.mana = Math.max(0, Math.min(100, state.mana + delta));
+  saveState();
+  renderStudents();
+  renderMana();
+}
+
+function renderPrintSheet() {
+  const wk = document.getElementById('weekSelect').value;
+  const q = QUESTS[wk];
+  const makeCard = (jobKey) => {
+    const j = JOBS[jobKey];
+    const d = q[jobKey];
+    return `
+      <div class="quest-card">
+        <div class="qc-head">
+          <div style="font-size:17px;font-weight:900;">
+            <span class="badge ${j.bg}" style="font-size:12px;">${j.icon} ${j.name}</span> [1급 기밀 지령서]
+          </div>
+          <span style="background:#e0f2fe;color:#0284c7;padding:3px 8px;border-radius:4px;font-size:12px;font-weight:800;">${wk}주차 (+50 EXP)</span>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:#334155;">코드네임: ___________________ &nbsp;&nbsp;|&nbsp;&nbsp; 담당 NPC: [ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ] 선생님</div>
+        <div class="qc-box">
+          <div style="font-size:12px;font-weight:800;margin-bottom:4px;">${q.title}</div>
+          <div style="font-size:15px;font-weight:700;">${d.q}</div>
+          <div class="qc-input">▶ ${d.a}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#475569;">
+          <span>※ 주일 아침 교회 도착 즉시 선생님께 제출하고 확인 도장을 받으세요. (+50 EXP)</span>
+          <span style="border:1px solid #94a3b8;padding:4px 16px;border-radius:4px;">확인 도장</span>
+        </div>
+      </div>
+    `;
+  };
+  document.getElementById('print-paper').innerHTML = `
+    ${makeCard('warrior')}
+    <div class="cut-line">✂️ ------------------ 가위로 자르는 선 (CUT LINE 1) ------------------ ✂️</div>
+    ${makeCard('detective')}
+    <div class="cut-line">✂️ ------------------ 가위로 자르는 선 (CUT LINE 2) ------------------ ✂️</div>
+    ${makeCard('guardian')}
+  `;
+}
+
+function renderAnswerTable() {
+  let rows = `<thead><tr><th style="width:70px;">주차</th><th style="width:110px;">직업</th><th>미션 내용</th><th style="width:180px;">정답 / 기준</th></tr></thead><tbody>`;
+  for (let w = 1; w <= 8; w++) {
+    const q = QUESTS[w];
+    ['warrior', 'detective', 'guardian'].forEach((k, idx) => {
+      rows += `<tr>`;
+      if (idx === 0) rows += `<td rowspan="3" style="text-align:center;font-weight:800;background:#f1f5f9;">${w}주차</td>`;
+      rows += `<td style="font-weight:800;">${JOBS[k].icon} ${JOBS[k].name}</td>`;
+      rows += `<td>${q[k].q}</td>`;
+      rows += `<td style="font-weight:800;">${q[k].ans}</td></tr>`;
+    });
+  }
+  rows += `</tbody>`;
+  document.getElementById('answer-table').innerHTML = rows;
+}
+
+function pickWord(cat) {
+  const pool = cat === 'all' ? [...WORDS.easy, ...WORDS.bible, ...WORDS.guild] : WORDS[cat];
+  document.getElementById('word-display').textContent = pool[Math.floor(Math.random() * pool.length)];
+}
+
+function startTimer(sec) {
+  stopTimer();
+  let t = sec;
+  const el = document.getElementById('timer-display');
+  el.textContent = t;
+  el.style.color = '#38bdf8';
+  timerRef = setInterval(() => {
+    t--;
+    el.textContent = t;
+    if (t <= 0) {
+      stopTimer();
+      el.textContent = '시간 종료!';
+      el.style.color = '#ef4444';
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerRef) { clearInterval(timerRef); timerRef = null; }
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `guild_2027_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('💾 백업 파일이 저장되었습니다.');
+}
+
+function importBackup(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed.students)) throw new Error();
+      if (!parsed.manaConfig) parsed.manaConfig = defaultManaConfig();
+      state = parsed;
+      saveState();
+      renderStudents();
+      renderMana();
+      showToast('📂 백업 데이터를 불러왔습니다.');
+    } catch {
+      alert('올바른 백업 JSON 파일이 아닙니다.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetAll() {
+  if (!confirm('모든 학생 경험치, 마나, 커스텀 설정을 초기 상태로 되돌릴까요?')) return;
+  state = defaultState();
+  saveState();
+  renderStudents();
+  renderMana();
+  showToast('초기화 완료');
+}
+
+renderStudents();
+renderMana();
+renderPrintSheet();
+renderAnswerTable();
+</script>
+</body>
+</html>
